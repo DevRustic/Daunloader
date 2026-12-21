@@ -1,0 +1,19 @@
+<!-- Groups the package name, pasted links and destination in one form. -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Daunloader.Desktop.AddLinksDialog" Title="Add downloads" Width="530" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="{DynamicResource SurfaceBrush}">
+  <StackPanel Margin="22" Spacing="12">
+    <TextBlock Classes="section" Text="Add downloads" />
+    <TextBox x:Name="TitleBox" PlaceholderText="Package name (optional)" MaxLength="90" AutomationProperties.Name="Package name" />
+    <TextBlock TextWrapping="Wrap" Text="Paste one HTTP or HTTPS link per line. To verify a file, add a space and its SHA-256 checksum after the link." />
+    <TextBox x:Name="Links" AcceptsReturn="True" TextWrapping="Wrap" Height="156" MaxLength="131072"
+             PlaceholderText="Paste links here" AutomationProperties.Name="Download links" />
+    <TextBlock x:Name="Location" Classes="muted" />
+    <TextBlock Classes="muted" Text="Links are saved locally until each file finishes." />
+    <TextBlock x:Name="Issue" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource FailedBrush}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+      <Button Content="Cancel" IsCancel="True" Click="Cancel" />
+      <Button x:Name="Start" Content="Download" Click="Submit" />
+    </StackPanel>
+  </StackPanel>
+</Window>

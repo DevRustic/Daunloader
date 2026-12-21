@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../plugins/examples/Example/Example.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../plugins/src/IGDB/IGDB.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../WorkflowFixture/WorkflowFixture.csproj" ReferenceOutputAssembly="false" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/Daunloader.Infrastructure/Daunloader.Infrastructure.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="CopyFixture" AfterTargets="Build">
+    <Copy SourceFiles="../../plugins/examples/Example/bin/$(Configuration)/$(TargetFramework)/Example.dll;../../plugins/examples/Example/manifest.json"
+          DestinationFolder="$(TargetDir)fixture" />
+    <Copy SourceFiles="../../plugins/src/IGDB/bin/$(Configuration)/$(TargetFramework)/IGDB.dll;../../plugins/src/IGDB/manifest.json"
+          DestinationFolder="$(TargetDir)igdb" />
+    <Copy SourceFiles="../WorkflowFixture/bin/$(Configuration)/$(TargetFramework)/WorkflowFixture.dll;../WorkflowFixture/manifest.json"
+          DestinationFolder="$(TargetDir)workflow" />
+  </Target>
+</Project>

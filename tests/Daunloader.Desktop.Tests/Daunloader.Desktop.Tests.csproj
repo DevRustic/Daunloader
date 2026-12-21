@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless.XUnit" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/Daunloader.Desktop/Daunloader.Desktop.csproj" />
+    <ProjectReference Include="../../plugins/examples/Demo/Demo.csproj" ReferenceOutputAssembly="false" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup><Compile Include="../Daunloader.Tests/TestGames.cs" Link="TestGames.cs" /></ItemGroup>
+  <Target Name="CopyLocalFixture" AfterTargets="Build">
+    <Copy SourceFiles="../../plugins/examples/Demo/bin/$(Configuration)/$(TargetFramework)/Demo.dll;../../plugins/examples/Demo/manifest.json"
+          DestinationFolder="$(TargetDir)demo" />
+  </Target>
+</Project>

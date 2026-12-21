@@ -1,0 +1,46 @@
+{
+  "id": "org.daunloader.fitgirl",
+  "publisher": "Daunloader",
+  "version": "1.9.4",
+  "description": "Review available mirrors, archive parts and optional game files.",
+  "help": "Open a game and select a mirror. Required parts are included. Tick any extra languages or bonus files you want before downloading.\n\nSite checks are cleared automatically in the background when possible. If Downloads shows Open site, select it and use the site's Download button. Each matching file goes into the queue. If a file list needs a browser, use Raw text and paste the links into the review window.\n\nMagnet opens the selected torrent in your configured client.\n\nTo import a listing, save the matching game page as HTML and choose Load saved listing.",
+  "changelog": [
+    { "version": "1.9.4", "changes": "Clean up listing titles locally without installing the Listing Text service." },
+    { "version": "1.9.3", "changes": "Find magnets after other links in a row, preferring 1337x over RuTor. Group split language and bonus packs with extra filename prefixes. Report DataNodes rate limits to the queue." },
+    { "version": "1.9.2", "changes": "Assess mirror page requests once and use the host's shared public HTTPS address rules." },
+    { "version": "1.9.1", "changes": "Follow same-site file page redirects and send interactive DataNodes pages straight to the hidden browser." },
+    { "version": "1.9.0", "changes": "Use Site Verification to clear mirror challenges automatically and reuse the cleared session." },
+    { "version": "1.8.1", "changes": "Recognize more ordinary download buttons on public file pages and skip disabled controls." },
+    { "version": "1.8.0", "changes": "Use the mirror's reported status and retry delay from Site Verification for each file lookup." },
+    { "version": "1.7.2", "changes": "Use Site Verification to distinguish mirror checks, refusals and requests to wait." },
+    { "version": "1.7.1", "changes": "Identify Daunloader on mirror requests, space out multipart lookups and honor short retry delays. Show access refusals separately from browser checks." },
+    { "version": "1.7.0", "changes": "Clean up search results in a single call to Listing Text." },
+    { "version": "1.6.1", "changes": "Keep shared file list links intact for both mirrors and support pasting a list from the browser." },
+    { "version": "1.6.0", "changes": "Pause on rate limits and offer a browser or saved listing when a site needs your attention." },
+    { "version": "1.5.0", "changes": "Runs in PluginHost with explicit site permissions. Uses Listing Text for game titles." },
+    { "version": "1.4.0", "changes": "Added a short description, in-app help and version history." },
+    { "version": "1.3.0", "changes": "Added file selection for multipart downloads and optional content." },
+    { "version": "1.2.0", "changes": "Grouped available mirrors in a single menu." },
+    { "version": "1.1.0", "changes": "Grouped results under a single source button." },
+    { "version": "1.0.0", "changes": "Introduced game listing search." }
+  ],
+  "apiVersion": 8,
+  "access": {
+    "downloads": true,
+    "domains": [
+      "fitgirl-repacks.site",
+      "paste.fitgirl-repacks.site",
+      "fuckingfast.co",
+      "datanodes.to"
+    ],
+    "requires": [
+      {
+        "id": "org.daunloader.browseraccess",
+        "minimum": "1.3.0",
+        "before": "2.0.0"
+      }
+    ]
+  },
+  "entryAssembly": "FitGirl.dll",
+  "dependencies": ["Web.dll", "SiteVerification.Contracts.dll", "HtmlAgilityPack.dll", "BouncyCastle.Cryptography.dll"]
+}

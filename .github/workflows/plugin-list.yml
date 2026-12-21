@@ -1,0 +1,49 @@
+name: Published plugin list
+on:
+  release:
+    types: [published, edited, unpublished, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: published-plugin-list
+
+jobs:
+  update:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'plugins-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Read the latest published catalog
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLIC_KEY: ${{ vars.DAUNLOADER_UPDATE_PUBLIC_KEY }}
+        run: |
+          $tags = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name'
+          if ($LASTEXITCODE) { throw 'Could not list releases.' }
+          $tag = $tags | Where-Object { $_ -cmatch '^plugins-v\d+\.\d+\.\d+$' } |
+            Sort-Object { [version]$_.Substring(9) } -Descending | Select-Object -First 1
+          if ($tag) {
+            $dir = "$env:RUNNER_TEMP/published"
+            gh release download $tag --pattern plugins.json --pattern plugins.json.sig --dir $dir
+            if ($LASTEXITCODE) { throw 'Could not download the signed plugin catalog.' }
+            ./build/plugins/Update-PluginList.ps1 -Directory $dir -PublicKey $env:PUBLIC_KEY
+          } else {
+            ./build/plugins/Update-PluginList.ps1 -Empty
+          }
+      - name: Commit changes to the plugin list
+        run: |
+          if git diff --quiet -- README.md; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- README.md
+          git commit -m 'docs: refresh published plugins'
+          git push origin HEAD:"$DEFAULT_BRANCH"
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}

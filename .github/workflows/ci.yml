@@ -1,0 +1,190 @@
+name: Build and test
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore Daunloader.slnx
+      - run: dotnet build Daunloader.slnx -c Release --no-restore -warnaserror
+      - name: Build signed fixtures and check the plugin list
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP/test-plugins"
+          $key = [Security.Cryptography.ECDsa]::Create()
+          try {
+            ./build/plugins/Build.ps1 -TestSigner $key -OutputDirectory $dir
+            $public = $key.ExportSubjectPublicKeyInfo()
+            [IO.File]::WriteAllBytes("$dir/public.bin", $public)
+          } finally { $key.Dispose() }
+          "DAUNLOADER_TEST_PACKAGES=$dir" >> $env:GITHUB_ENV
+          $preview = "$dir/README.md"
+          Copy-Item -LiteralPath README.md -Destination $preview
+          ./build/plugins/Update-PluginList.ps1 -Directory $dir -PublicKey ([Convert]::ToBase64String($public)) -Readme $preview
+          $list = Get-Content -LiteralPath $preview -Raw
+          foreach ($plugin in (Get-Content "$dir/plugins.json" -Raw | ConvertFrom-Json)) {
+            if (!$list.Contains($plugin.name)) { throw 'Incomplete plugin table.' }
+          }
+      - run: dotnet test Daunloader.slnx -c Release --no-build
+      - run: dotnet format Daunloader.slnx --verify-no-changes --no-restore
+      - name: Validate Windows setup (no upload)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./build/windows/Build.ps1
+
+
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -ne 'push' -or $env:GITHUB_REF -ne 'refs/heads/main') {
+            "version=$(./build/release/Get-Version.ps1)" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          $tags = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name'
+          if ($LASTEXITCODE) { throw 'Could not list existing releases.' }
+          $refs = gh api --paginate "repos/$env:GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name'
+          if ($LASTEXITCODE) { throw 'Could not list existing tags.' }
+          $tags = @($tags) + @($refs)
+          $version = ./build/release/Get-Version.ps1 -Tags @($tags)
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+  linux:
+    needs: version
+    runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Linux packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools desktop-file-utils librsvg2-bin xvfb xauth x11-utils libxtst6 libgtk-3-0 libseccomp2 libice6 libsm6 libfontconfig1 libx11-6 libxext6 libxrender1 libxrandr2 libxi6 libxcursor1 libxfixes3 fonts-dejavu-core
+      - name: Build and launch both Linux packages
+        env:
+          PUBLIC_KEY: ${{ vars.DAUNLOADER_UPDATE_PUBLIC_KEY }}
+        run: |
+          args=()
+          if [[ ("$GITHUB_EVENT_NAME" == "push" || "$GITHUB_EVENT_NAME" == "workflow_dispatch") && "$GITHUB_REF" == refs/heads/main ]]; then
+            args=(--repository "https://github.com/$GITHUB_REPOSITORY" --public-key "${PUBLIC_KEY:?Missing update public key}")
+          fi
+          bash build/linux/Build.sh --version "$VERSION" --output "$RUNNER_TEMP/release" "${args[@]}"
+          bash build/linux/Test.sh "$RUNNER_TEMP/release" "$VERSION"
+      - uses: actions/upload-artifact@v4
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        with:
+          name: linux-packages
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/release/*.AppImage
+            ${{ runner.temp }}/release/*.deb
+
+  draft:
+    name: Prepare release drafts
+    needs: [verify, version, linux]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      RELEASE_VERSION: ${{ needs.version.outputs.version }}
+    permissions:
+      contents: write
+    concurrency:
+      group: release-drafts
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build production installer
+        env:
+          PUBLIC_KEY: ${{ vars.DAUNLOADER_UPDATE_PUBLIC_KEY }}
+        run: |
+          $version = $env:RELEASE_VERSION
+          if (!$env:PUBLIC_KEY) { throw 'Configure DAUNLOADER_UPDATE_PUBLIC_KEY before building a release.' }
+          ./build/windows/Build.ps1 -Version $version -OutputDirectory "$env:RUNNER_TEMP/release" -GitHubUrl "https://github.com/$env:GITHUB_REPOSITORY" -UpdatePublicKey $env:PUBLIC_KEY
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: ${{ runner.temp }}/release
+      - name: Sign update metadata for all packages
+        env:
+          PUBLIC_KEY: ${{ vars.DAUNLOADER_UPDATE_PUBLIC_KEY }}
+          UPDATE_PRIVATE_KEY: ${{ secrets.DAUNLOADER_UPDATE_PRIVATE_KEY }}
+        run: ./build/release/Sign.ps1 -Version $env:RELEASE_VERSION -Directory "$env:RUNNER_TEMP/release" -PublicKey $env:PUBLIC_KEY
+      - name: Upload for manual review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:RELEASE_VERSION
+          $dir = "$env:RUNNER_TEMP/release"
+          $assets = (Get-ChildItem -LiteralPath $dir -File | Where-Object Name -ne 'draft.md').FullName
+          if ($assets.Count -ne 10) { throw 'Unexpected release assets.' }
+          gh release create "app-v$version" --draft --target "$env:GITHUB_SHA" --title "Daunloader v$version" --notes-file "$dir/draft.md" @assets
+          if ($LASTEXITCODE) { throw 'Draft creation failed. Check for an incomplete draft before retrying.' }
+
+      - name: Check provider changes
+        id: providers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:BEFORE) -or $env:BEFORE -match '^0+$') {
+            "changed=true" >> $env:GITHUB_OUTPUT
+          } else {
+            git diff --quiet $env:BEFORE $env:GITHUB_SHA -- plugins/src plugins/libraries build/plugins src/Daunloader.PluginContracts
+            if ($LASTEXITCODE -eq 1) { "changed=true" >> $env:GITHUB_OUTPUT; exit 0 }
+            if ($LASTEXITCODE) { throw 'Could not compare provider revisions.' }
+          }
+      - name: Build signed plugin catalog
+        if: steps.providers.outputs.changed == 'true'
+        env:
+          PUBLIC_KEY: ${{ vars.DAUNLOADER_UPDATE_PUBLIC_KEY }}
+          UPDATE_PRIVATE_KEY: ${{ secrets.DAUNLOADER_UPDATE_PRIVATE_KEY }}
+        run: ./build/plugins/Build.ps1 -OutputDirectory "$env:RUNNER_TEMP/providers" -PublicKey $env:PUBLIC_KEY
+      - name: Upload separate plugin draft
+        if: steps.providers.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir = "$env:RUNNER_TEMP/providers"
+          $tag = "plugins-v1.$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT"
+          $files = (Get-ChildItem -File -LiteralPath $dir).FullName
+          $notes = (Get-Content "$dir/plugins.json" -Raw | ConvertFrom-Json | ForEach-Object { "$($_.name) v$($_.version) - $($_.notes)" }) -join [Environment]::NewLine
+          gh release create $tag --draft --latest=false --target "$env:GITHUB_SHA" --title "Daunloader plugins $tag" --notes "$notes" @files
+          if ($LASTEXITCODE) { throw 'Plugin draft creation failed.' }

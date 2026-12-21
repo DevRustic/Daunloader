@@ -1,0 +1,22 @@
+<Project>
+  <!-- Only the self-contained worker directory is launched by the desktop. -->
+  <Target Name="ExcludeWorkerLaunchers" AfterTargets="ComputeFilesToPublish" Condition="'$(MSBuildProjectName)' == 'Daunloader.Desktop'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').StartsWith('Daunloader.PluginHost.')) or '%(ResolvedFileToPublish.RelativePath)' == 'Daunloader.PluginHost' or '%(ResolvedFileToPublish.RelativePath)' == 'Microsoft.Web.WebView2.Core.xml'" />
+    </ItemGroup>
+  </Target>
+  <Target Name="CopyPluginWorker" AfterTargets="Build"
+          Condition="'$(MSBuildProjectName)' == 'Daunloader.Desktop' or '$(MSBuildProjectName)' == 'Daunloader.Tests' or '$(MSBuildProjectName)' == 'Daunloader.Desktop.Tests'">
+    <ItemGroup>
+      <WorkerFiles Include="$(MSBuildThisFileDirectory)src/Daunloader.PluginHost/bin/$(Configuration)/$(TargetFramework)/$(NETCoreSdkRuntimeIdentifier)/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WorkerFiles)" DestinationFolder="$(TargetDir)PluginHost" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="PublishPluginWorker" AfterTargets="Publish" Condition="'$(MSBuildProjectName)' == 'Daunloader.Desktop'">
+    <PropertyGroup>
+      <WorkerPublish>$([System.IO.Path]::GetFullPath('$(PublishDir)', '$(MSBuildProjectDirectory)'))/PluginHost/</WorkerPublish>
+    </PropertyGroup>
+    <MSBuild Projects="$(MSBuildThisFileDirectory)src/Daunloader.PluginHost/Daunloader.PluginHost.csproj" Targets="Publish"
+             Properties="Configuration=$(Configuration);PublishDir=$(WorkerPublish);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained)" />
+  </Target>
+</Project>

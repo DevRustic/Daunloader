@@ -1,0 +1,13 @@
+<!-- Lets users preview an accent color before applying it. -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Daunloader.Desktop.ColorDialog" Title="Choose accent color"
+        Width="382" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource SurfaceBrush}">
+  <StackPanel Margin="20" Spacing="14">
+    <ColorView x:Name="Picker" IsAlphaEnabled="False" HorizontalAlignment="Center" />
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+      <Button Content="Cancel" IsCancel="True" Click="Cancel" />
+      <Button x:Name="Apply" Content="Apply color" Click="Save" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -1,0 +1,29 @@
+<!-- Keeps the source visible while the user steps through a plugin’s choices. -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Daunloader.Desktop.WorkflowDialog" Title="Source options" Width="530"
+        CanResize="False" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" Background="{DynamicResource SurfaceBrush}">
+  <StackPanel Margin="22,20" Spacing="13">
+    <StackPanel Spacing="5">
+      <TextBlock x:Name="SourceName" FontSize="13" Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis" />
+      <TextBlock x:Name="Heading" Classes="section" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+    <ProgressBar x:Name="Loading" IsIndeterminate="True" Height="3" Foreground="{DynamicResource AccentBrush}" />
+    <ScrollViewer x:Name="Scroll" MaxHeight="305" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="Form" Spacing="13" Margin="0,0,12,0">
+        <TextBlock x:Name="Instructions" Classes="muted" />
+        <StackPanel x:Name="Inputs" Spacing="8" />
+        <WrapPanel x:Name="Choices" />
+      </StackPanel>
+    </ScrollViewer>
+    <TextBlock x:Name="Issue" IsVisible="False" Foreground="{DynamicResource FailedBrush}" TextWrapping="Wrap" />
+    <Border Classes="rule" />
+    <DockPanel>
+      <StackPanel Orientation="Horizontal" Spacing="9" DockPanel.Dock="Right" VerticalAlignment="Center">
+        <Button x:Name="Dismiss" Content="Cancel" IsCancel="True" Click="DismissClick" />
+        <StackPanel x:Name="Submit" IsVisible="False" />
+      </StackPanel>
+      <Button x:Name="Back" Classes="link" Content="Back" IsVisible="False" />
+    </DockPanel>
+  </StackPanel>
+</Window>

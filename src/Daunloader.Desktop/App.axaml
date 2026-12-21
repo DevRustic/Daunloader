@@ -1,0 +1,305 @@
+<!-- Defines the colors and control styles shared by all windows. -->
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Daunloader.Desktop.App" RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="AccentBrush">#80DECC</SolidColorBrush>
+          <SolidColorBrush x:Key="ActiveBrush">#86C9FF</SolidColorBrush>
+          <SolidColorBrush x:Key="CompleteBrush">#7FDEAE</SolidColorBrush>
+          <SolidColorBrush x:Key="PausedBrush">#F7C67D</SolidColorBrush>
+          <SolidColorBrush x:Key="FailedBrush">#FF929E</SolidColorBrush>
+          <SolidColorBrush x:Key="QueuedBrush">#C1B4FA</SolidColorBrush>
+          <SolidColorBrush x:Key="SurfaceBrush">#232732</SolidColorBrush>
+          <SolidColorBrush x:Key="SideBrush">#191D27</SolidColorBrush>
+          <SolidColorBrush x:Key="TextBrush">#F1F3FC</SolidColorBrush>
+          <SolidColorBrush x:Key="MutedBrush">#B5BED0</SolidColorBrush>
+          <SolidColorBrush x:Key="LineBrush">#464D5E</SolidColorBrush>
+          <SolidColorBrush x:Key="InputBrush">#292E39</SolidColorBrush>
+          <SolidColorBrush x:Key="HoverBrush">#343B49</SolidColorBrush>
+          <SolidColorBrush x:Key="TrackBrush">#3A424F</SolidColorBrush>
+          <SolidColorBrush x:Key="StatusBrush">#C0C8DB</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="AccentBrush">#00695F</SolidColorBrush>
+          <SolidColorBrush x:Key="ActiveBrush">#115AA0</SolidColorBrush>
+          <SolidColorBrush x:Key="CompleteBrush">#11653C</SolidColorBrush>
+          <SolidColorBrush x:Key="PausedBrush">#854900</SolidColorBrush>
+          <SolidColorBrush x:Key="FailedBrush">#A62237</SolidColorBrush>
+          <SolidColorBrush x:Key="QueuedBrush">#63459D</SolidColorBrush>
+          <SolidColorBrush x:Key="SurfaceBrush">#FAFBFD</SolidColorBrush>
+          <SolidColorBrush x:Key="SideBrush">#EEF1F5</SolidColorBrush>
+          <SolidColorBrush x:Key="TextBrush">#1D2634</SolidColorBrush>
+          <SolidColorBrush x:Key="MutedBrush">#515F72</SolidColorBrush>
+          <SolidColorBrush x:Key="LineBrush">#CCD3DF</SolidColorBrush>
+          <SolidColorBrush x:Key="InputBrush">#FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="HoverBrush">#DFE5EF</SolidColorBrush>
+          <SolidColorBrush x:Key="TrackBrush">#DDE3ED</SolidColorBrush>
+          <SolidColorBrush x:Key="StatusBrush">#39485C</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <SolidColorBrush x:Key="DarkAmber">#FFD27A</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkAmberSelection">#504333</SolidColorBrush>
+      <SolidColorBrush x:Key="LightAmber">#8A5100</SolidColorBrush>
+      <SolidColorBrush x:Key="LightAmberSelection">#F8E6C9</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkCoral">#FF9E8F</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkCoralSelection">#54373B</SolidColorBrush>
+      <SolidColorBrush x:Key="LightCoral">#AB372D</SolidColorBrush>
+      <SolidColorBrush x:Key="LightCoralSelection">#F7DBD6</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkMint">#91E8AA</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkMintSelection">#2F4A3B</SolidColorBrush>
+      <SolidColorBrush x:Key="LightMint">#166831</SolidColorBrush>
+      <SolidColorBrush x:Key="LightMintSelection">#D6EEDD</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkViolet">#C8AAFF</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkVioletSelection">#473C5A</SolidColorBrush>
+      <SolidColorBrush x:Key="LightViolet">#6541A7</SolidColorBrush>
+      <SolidColorBrush x:Key="LightVioletSelection">#E8DFF7</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkSky">#69D6FF</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkSkySelection">#294858</SolidColorBrush>
+      <SolidColorBrush x:Key="LightSky">#00658A</SolidColorBrush>
+      <SolidColorBrush x:Key="LightSkySelection">#D7ECF8</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkTeal">#80DECC</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkTealSelection">#304E50</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkSteelBlue">#A0CFFC</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkSteelBlueSelection">#334961</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkRose">#FFAFCA</SolidColorBrush>
+      <SolidColorBrush x:Key="DarkRoseSelection">#573646</SolidColorBrush>
+      <SolidColorBrush x:Key="LightTeal">#00695F</SolidColorBrush>
+      <SolidColorBrush x:Key="LightTealSelection">#C4E8E1</SolidColorBrush>
+      <SolidColorBrush x:Key="LightSteelBlue">#215B89</SolidColorBrush>
+      <SolidColorBrush x:Key="LightSteelBlueSelection">#D0E5F7</SolidColorBrush>
+      <SolidColorBrush x:Key="LightRose">#9A2955</SolidColorBrush>
+      <SolidColorBrush x:Key="LightRoseSelection">#F8D8E4</SolidColorBrush>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
+    <Style Selector="Window">
+      <Setter Property="Icon" Value="avares://Daunloader/Assets/Daunloader.ico" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="23" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.rule">
+      <Setter Property="Height" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+    </Style>
+    <Style Selector="Window.tinted Button.nav, Window.tinted Button.link, Window.tinted Button.game">
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Window.tinted TextBox">
+      <Setter Property="PlaceholderForeground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <Style Selector="Window.tinted TextBox /template/ TextBlock#PART_Placeholder">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Window.tinted ScrollBar">
+      <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+    </Style>
+    <Style Selector="Window.tinted ScrollBar /template/ Thumb">
+      <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+    </Style>
+    <Style Selector="Button.nav">
+      <Setter Property="Height" Value="41" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="15,0" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.nav Path">
+      <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+      <Setter Property="StrokeThickness" Value="1.55" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Padding" Value="9,5" />
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter, Button.link:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="Button.nav.current /template/ ContentPresenter, ListBox.filters ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button:focus-visible /template/ ContentPresenter, ListBox.filters ListBoxItem:focus-visible /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ListBox.filters">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.filters ListBoxItem">
+      <Setter Property="Padding" Value="13,6" />
+      <Setter Property="Margin" Value="0,0,5,0" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="ListBox.filters ListBoxItem:selected /template/ Border#SelectionIndicator">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="StackPanel.empty">
+      <Setter Property="Margin" Value="0,58,0,0" />
+    </Style>
+    <Style Selector="Window.compact StackPanel.empty">
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector="TextBox.search /template/ TextBlock#PART_Placeholder">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="CheckBox:checked:not(:disabled) /template/ Border#NormalRectangle">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="CheckBox:checked:not(:disabled) /template/ Path#CheckGlyph">
+      <Setter Property="Fill" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+    <Style Selector="ScrollViewer.hasSearch">
+      <Setter Property="Margin" Value="0,17,0,0" />
+    </Style>
+    <Style Selector="ToggleSwitch.plugin /template/ Border#SwitchKnobBounds">
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.18" />
+          <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ToggleSwitch:checked:not(:disabled) /template/ Border#SwitchKnobBounds">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="ToggleSwitch:checked:not(:disabled) /template/ Ellipse#SwitchKnobOn">
+      <Setter Property="Fill" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+    <Style Selector="Expander">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton, TextBox.review, ComboBox.review">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    </Style>
+    <!-- Fluent paints the interactive header inside the toggle's own template. -->
+    <Style Selector="Expander /template/ ToggleButton:pointerover /template/ Border#ToggleButtonBackground">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton:pressed /template/ Border#ToggleButtonBackground">
+      <Setter Property="Background" Value="{DynamicResource TrackBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton:pointerover /template/ Border#ExpandCollapseChevronBorder,
+                     Expander /template/ ToggleButton:pressed /template/ Border#ExpandCollapseChevronBorder">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     Expander /template/ ToggleButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton:focus-visible /template/ Border#ToggleButtonBackground">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="TextBox.review /template/ TextBlock#PART_Placeholder">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="TextBox.search">
+      <Setter Property="PlaceholderForeground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="Height" Value="39" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Padding" Value="11,6" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Grid.columnHeadings TextBlock, TextBlock.cell, TextBlock.status">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Left" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="Grid.columnHeadings TextBlock, TextBlock.status, TextBlock.package">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Grid.child">
+      <Setter Property="Margin" Value="18,0,0,0" />
+    </Style>
+    <Style Selector="TextBlock.status">
+      <Setter Property="Foreground" Value="{DynamicResource QueuedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.status.active">
+      <Setter Property="Foreground" Value="{DynamicResource ActiveBrush}" />
+    </Style>
+    <Style Selector="TextBlock.status.paused">
+      <Setter Property="Foreground" Value="{DynamicResource PausedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.status.failed">
+      <Setter Property="Foreground" Value="{DynamicResource FailedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.status.complete">
+      <Setter Property="Foreground" Value="{DynamicResource CompleteBrush}" />
+    </Style>
+    <Style Selector="ListBox.transfers">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.transfers ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ListBox.transfers ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="ListBox.transfers ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+    </Style>
+    <Style Selector="ListBox.transfers ListBoxItem:selected /template/ Border#SelectionIndicator">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.more">
+      <Setter Property="Padding" Value="5,4" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover Button.more, ListBoxItem:selected Button.more, Button.more:focus-visible">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+  </Application.Styles>
+</Application>

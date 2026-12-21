@@ -1,0 +1,32 @@
+<!-- Shows required files, optional extras and a fallback field for pasted links. -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Daunloader.Desktop.SourceFilesDialog" Title="Review download" Width="570" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="{DynamicResource SurfaceBrush}">
+  <StackPanel Margin="22,20" Spacing="12">
+    <StackPanel Spacing="5">
+      <TextBlock x:Name="TitleText" Classes="section" TextTrimming="CharacterEllipsis" />
+      <TextBlock x:Name="Summary" Classes="muted" />
+    </StackPanel>
+    <ProgressBar x:Name="Loading" Height="3" IsIndeterminate="True" />
+    <TextBlock x:Name="Issue" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource FailedBrush}" />
+    <StackPanel x:Name="ImportPanel" IsVisible="False" Spacing="8">
+      <DockPanel>
+        <Button x:Name="OpenList" Classes="link" DockPanel.Dock="Right" Content="Open file list" />
+        <TextBlock x:Name="HostHint" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+      <TextBox x:Name="Links" Classes="review" AcceptsReturn="True" Height="105" TextWrapping="NoWrap"
+               ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+               PlaceholderForeground="{DynamicResource MutedBrush}" PlaceholderText="Paste file links here" AutomationProperties.Name="File links" />
+    </StackPanel>
+    <ScrollViewer x:Name="FileScroll" IsVisible="False" MaxHeight="258" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="Choices" Spacing="6" Margin="0,0,14,0" />
+    </ScrollViewer>
+    <TextBlock x:Name="Location" IsVisible="False" Classes="muted" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+    <Border Classes="rule" />
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+      <Button x:Name="Dismiss" Content="Cancel" IsCancel="True" Click="Cancel" />
+      <Button x:Name="Review" IsVisible="False" Content="Review links" IsEnabled="False" />
+      <Button x:Name="Start" Content="Download" IsEnabled="False" Click="Submit" />
+    </StackPanel>
+  </StackPanel>
+</Window>

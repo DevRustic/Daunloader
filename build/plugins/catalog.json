@@ -1,0 +1,7 @@
+[
+  { "project": "IGDB", "name": "IGDB" },
+  { "project": "TPB", "name": "The Pirate Bay" },
+  { "project": "SiteVerification", "name": "Site Verification" },
+  { "project": "SteamRIP", "name": "SteamRIP" },
+  { "project": "FitGirl", "name": "FitGirl Repacks" }
+]

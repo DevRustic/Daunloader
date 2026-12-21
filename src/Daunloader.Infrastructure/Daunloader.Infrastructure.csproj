@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="../Daunloader.PluginHost/Wire.cs" Link="Hosting/Wire.cs" />
+    <ProjectReference Include="../Daunloader.PluginHost/Daunloader.PluginHost.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <PackageReference Include="SharpCompress" />
+    <None Update="SharpCompress.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="Daunloader.Tests" />
+    <InternalsVisibleTo Include="Daunloader" />
+    <ProjectReference Include="../Daunloader.Core/Daunloader.Core.csproj" />
+    <ProjectReference Include="../Daunloader.PluginContracts/Daunloader.PluginContracts.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <PackageReference Include="System.IO.Hashing" />
+    <PackageReference Include="SQLite" />
+  </ItemGroup>
+</Project>

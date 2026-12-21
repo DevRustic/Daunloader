@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>1.5.2</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Icon.png" LogicalName="Daunloader.Icon.png" />
+    <ProjectReference Include="../../../src/Daunloader.PluginContracts/Daunloader.PluginContracts.csproj" />
+  </ItemGroup>
+</Project>

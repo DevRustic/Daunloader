@@ -1,0 +1,14 @@
+{
+  "id": "org.example.demo",
+  "publisher": "Example Studio",
+  "version": "1.0.0",
+  "apiVersion": 7,
+  "description": "Choose a platform and review the files in an offline example.",
+  "help": "Open Orbit and choose the demo. The file addresses are placeholders.",
+  "changelog": [
+    { "version": "1.0.0", "changes": "Added the platform selection example." }
+  ],
+  "access": { "downloads": true },
+  "entryAssembly": "WorkflowFixture.dll",
+  "dependencies": []
+}

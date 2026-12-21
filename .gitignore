@@ -1,0 +1,79 @@
+# .NET builds and packages
+bin/
+obj/
+out/
+publish/
+/artifacts/
+*.binlog
+*.nupkg
+*.snupkg
+*.publishsettings
+*.pubxml.user
+
+# Tests and coverage
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage/
+coverage*.xml
+*.opencover.xml
+
+# Editors
+.vs/
+.vscode/
+.idea/
+_ReSharper*/
+*.DotSettings.user
+*.suo
+*.user
+*.rsuser
+*.swp
+*~
+
+# Machine settings and signing material
+*.local.json
+.env
+.env.*
+!.env.example
+secrets.json
+*.settings.json
+*.receipt
+*.pkcs8
+*.jks
+*.kdbx
+*.sig
+*.token
+*.credentials
+*.key
+*.pfx
+*.p12
+*.pem
+*.snk
+
+# Local data and downloads
+settings.json
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+/downloads/
+*.partial
+*.part
+
+# Logs and scratch files
+/logs/
+/scratch/
+/experiments/
+*.log
+*.tmp
+*.bak
+*.dmp
+
+# Operating systems
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

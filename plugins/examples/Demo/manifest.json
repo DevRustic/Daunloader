@@ -1,0 +1,14 @@
+{
+  "id": "org.daunloader.demo",
+  "publisher": "Daunloader contributors",
+  "version": "1.0.0",
+  "description": "Try a download source with an offline listing and a platform setting.",
+  "help": "Choose Windows or Linux in Configure. The Orbit listing shows the selected platform. Its example.invalid URL is a placeholder with no downloadable file.",
+  "changelog": [
+    { "version": "1.0.0", "changes": "Added an offline example for a platform-specific download." }
+  ],
+  "apiVersion": 8,
+  "access": { "downloads": true },
+  "entryAssembly": "Demo.dll",
+  "dependencies": []
+}

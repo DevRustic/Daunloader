@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <Version Condition="'$(DesktopVersion)' == ''">1.0.0</Version>
+    <Version Condition="'$(DesktopVersion)' != ''">$(DesktopVersion)</Version>
+    <AssemblyName>Daunloader</AssemblyName>
+    <ApplicationIcon>Assets/Daunloader.ico</ApplicationIcon>
+    <RootNamespace>Daunloader.Desktop</RootNamespace>
+    <Product>Daunloader</Product>
+    <Authors>Rustic</Authors>
+    <OutputType>WinExe</OutputType>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <PublishTrimmed>false</PublishTrimmed>
+    <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">10.0.16</RuntimeFrameworkVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win-'))">
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DefineConstants>$(DefineConstants);WINDOWS_WEBVIEW</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('win-'))">
+    <!-- Use the Core SDK directly. Avalonia supplies the native parent window. -->
+    <PackageReference Include="Microsoft.Web.WebView2" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <Reference Include="Microsoft.Web.WebView2.Core" HintPath="$(PkgMicrosoft_Web_WebView2)/lib_manual/netcoreapp3.0/Microsoft.Web.WebView2.Core.dll" />
+    <None Include="$(PkgMicrosoft_Web_WebView2)/runtimes/$(RuntimeIdentifier)/native/WebView2Loader.dll" Link="WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TestChannelKey)' != ''">
+    <AssemblyMetadata Include="Daunloader.TestChannelKey" Value="$(TestChannelKey)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GitHubUrl)' != '' and '$(UpdatePublicKey)' != ''">
+    <AssemblyMetadata Include="Daunloader.GitHubUrl" Value="$(GitHubUrl)" />
+    <AssemblyMetadata Include="Daunloader.UpdateKey" Value="$(UpdatePublicKey)" />
+  </ItemGroup>
+  <Target Name="ValidateChannel" BeforeTargets="Publish">
+    <Error Condition="'$(TestChannelKey)' != '' and '$(GitHubUrl)' != ''" Text="Choose one update channel." />
+  </Target>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Daunloader.Desktop.Tests" />
+    <AvaloniaResource Include="Assets/Daunloader.ico" />
+    <EmbeddedResource Include="../../CHANGELOG.md" LogicalName="Daunloader.Changelog" />
+    <ProjectReference Include="../Daunloader.Core/Daunloader.Core.csproj" />
+    <ProjectReference Include="../Daunloader.Infrastructure/Daunloader.Infrastructure.csproj" />
+    <PackageReference Include="Tools.InnoSetup" PrivateAssets="all" Condition="'$(OS)' == 'Windows_NT'" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+  </ItemGroup>
+</Project>

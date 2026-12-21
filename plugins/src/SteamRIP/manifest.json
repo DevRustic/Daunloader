@@ -1,0 +1,42 @@
+{
+  "id": "org.daunloader.steamrip",
+  "publisher": "Daunloader",
+  "version": "1.8.3",
+  "description": "Find game listings and compare available file hosts.",
+  "help": "Open a game and choose a mirror. BZZHR appears first when available and requires a published SHA-256 checksum.\n\nSite checks are cleared automatically in the background when possible. If a browser is still required, use Load saved listing to select the matching game page saved as HTML.",
+  "changelog": [
+    { "version": "1.8.3", "changes": "Clean up listing titles locally without installing the Listing Text service." },
+    { "version": "1.8.2", "changes": "Resolve public BZZHR pages over HTTP before opening the hidden browser." },
+    { "version": "1.8.1", "changes": "Follow same-site listing redirects before reading mirror details." },
+    { "version": "1.8.0", "changes": "Use Site Verification to clear listing and mirror challenges automatically and reuse the cleared session." },
+    { "version": "1.7.1", "changes": "Recognize more public file links, including download buttons with icons." },
+    { "version": "1.7.0", "changes": "Clean up search results in a single call to Listing Text." },
+    { "version": "1.6.0", "changes": "Use Browser Access to pause on rate limits and offer a browser or saved listing when a site needs your attention." },
+    { "version": "1.5.0", "changes": "Runs in PluginHost with explicit site permissions. Uses Listing Text for game titles." },
+    { "version": "1.4.0", "changes": "Added a short description, in-app help and version history." },
+    { "version": "1.3.0", "changes": "Prioritized BZZHR, checked published hashes and added saved listings." },
+    { "version": "1.2.0", "changes": "Added mirror selection in listing order." },
+    { "version": "1.1.0", "changes": "Grouped results under a single source button." },
+    { "version": "1.0.0", "changes": "Introduced game listing search." }
+  ],
+  "apiVersion": 8,
+  "access": {
+    "downloads": true,
+    "domains": [
+      "steamrip.com",
+      "bzzhr.to",
+      "www.bzzhr.to",
+      "gofile.io",
+      "fileditch.com"
+    ],
+    "requires": [
+      {
+        "id": "org.daunloader.browseraccess",
+        "minimum": "1.3.0",
+        "before": "2.0.0"
+      }
+    ]
+  },
+  "entryAssembly": "SteamRIP.dll",
+  "dependencies": ["Web.dll", "SiteVerification.Contracts.dll", "HtmlAgilityPack.dll"]
+}

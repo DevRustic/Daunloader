@@ -1,0 +1,26 @@
+<Solution>
+  <Folder Name="/plugins/">
+    <Project Path="plugins/tests/Providers.Tests/Providers.Tests.csproj" />
+    <Project Path="plugins/src/IGDB/IGDB.csproj" />
+    <Project Path="plugins/libraries/Web/Web.csproj" />
+    <Project Path="plugins/src/SiteVerification/SiteVerification.csproj" />
+    <Project Path="plugins/src/SiteVerification/Contracts/SiteVerification.Contracts.csproj" />
+    <Project Path="plugins/src/TPB/TPB.csproj" />
+    <Project Path="plugins/src/SteamRIP/SteamRIP.csproj" />
+    <Project Path="plugins/src/FitGirl/FitGirl.csproj" />
+    <Project Path="plugins/examples/Demo/Demo.csproj" />
+    <Project Path="plugins/examples/Example/Example.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Daunloader.PluginHost/Daunloader.PluginHost.csproj" />
+    <Project Path="src/Daunloader.Core/Daunloader.Core.csproj" />
+    <Project Path="src/Daunloader.Desktop/Daunloader.Desktop.csproj" />
+    <Project Path="src/Daunloader.Infrastructure/Daunloader.Infrastructure.csproj" />
+    <Project Path="src/Daunloader.PluginContracts/Daunloader.PluginContracts.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Daunloader.Desktop.Tests/Daunloader.Desktop.Tests.csproj" />
+    <Project Path="tests/Daunloader.Tests/Daunloader.Tests.csproj" />
+    <Project Path="tests/WorkflowFixture/WorkflowFixture.csproj" />
+  </Folder>
+</Solution>

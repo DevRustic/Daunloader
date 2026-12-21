@@ -1,0 +1,34 @@
+<!-- Shows archive choices, the destination folder and cleanup options. -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Daunloader.Desktop.ArchiveDialog" Title="Extract archives"
+        Width="560" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource SurfaceBrush}">
+  <StackPanel Margin="24" Spacing="12">
+    <DockPanel>
+      <TextBlock x:Name="CountLabel" DockPanel.Dock="Right" Classes="muted" VerticalAlignment="Center" />
+      <TextBlock Classes="section" Text="Extract archives" />
+    </DockPanel>
+    <Border Classes="rule" />
+    <ScrollViewer MaxHeight="208" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
+      <StackPanel x:Name="Sets" Spacing="12" Margin="0,0,12,0" />
+    </ScrollViewer>
+    <Border Classes="rule" />
+    <DockPanel>
+      <Button DockPanel.Dock="Right" Margin="12,0,0,0" Content="Browse…" Click="Browse" />
+      <StackPanel VerticalAlignment="Center" Spacing="3">
+        <TextBlock Text="Create a folder for each archive in" FontSize="13" Classes="muted" />
+        <TextBlock x:Name="Destination" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </DockPanel>
+    <StackPanel>
+      <CheckBox x:Name="Large" Content="Allow over 32 GiB per archive (keep 1 GiB free)" />
+      <CheckBox x:Name="Cleanup" Content="Delete verified originals after successful extraction" />
+    </StackPanel>
+    <DockPanel>
+      <Button DockPanel.Dock="Right" x:Name="Start" Content="Extract" IsDefault="True" Click="Submit"
+              Margin="10,0,0,0" MinWidth="92" HorizontalContentAlignment="Center" />
+      <Button DockPanel.Dock="Right" Content="Cancel" IsCancel="True" Click="Cancel" Margin="8,0,0,0" />
+      <TextBlock x:Name="Summary" VerticalAlignment="Center" Classes="muted" FontSize="13" />
+    </DockPanel>
+  </StackPanel>
+</Window>

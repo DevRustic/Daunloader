@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>1.4.2</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../../src/Daunloader.PluginContracts/Daunloader.PluginContracts.csproj" />
+    <Compile Remove="Contracts/**/*.cs" />
+    <ProjectReference Include="Contracts/SiteVerification.Contracts.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,1048 @@
+<!-- Lays out the sidebar, search bar, main pages and status bar. -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Daunloader.Desktop" xmlns:core="using:Daunloader.Core"
+        x:Class="Daunloader.Desktop.MainWindow" x:DataType="local:ShellViewModel"
+        Title="Daunloader" Width="1120" Height="700" MinWidth="830" MinHeight="510"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource SurfaceBrush}">
+  <Window.Resources>
+    <StreamGeometry x:Key="ClearGlyph">M2,2 L12,12 M12,2 L2,12</StreamGeometry>
+    <DataTemplate x:Key="GameTile" x:DataType="local:GameCard">
+      <Button Classes="game" Click="OpenGame" AutomationProperties.Name="{Binding Game.Title}" Margin="4,2,4,6">
+        <StackPanel Spacing="7">
+          <Viewbox Stretch="Uniform">
+            <local:GameCover Width="150" Height="200" Source="{Binding Artwork}" />
+          </Viewbox>
+          <TextBlock Text="{Binding Game.Title}" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                     ToolTip.Tip="{Binding Game.Title}" />
+          <TextBlock Classes="date" IsVisible="{Binding ShowDate}" Text="{Binding ShortDate}" />
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+    <ItemsPanelTemplate x:Key="GameGrid">
+      <UniformGrid Columns="{Binding Columns, x:DataType=local:ShellViewModel}" />
+    </ItemsPanelTemplate>
+    <DataTemplate x:Key="WeekTile" x:DataType="local:GameCard">
+      <Button Classes="game" Click="OpenGame" AutomationProperties.Name="{Binding Game.Title}" ToolTip.Tip="{Binding CalendarTip}">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="date" Classes.today="{Binding IsToday}" Text="{Binding Weekday}" />
+          <Grid>
+            <Viewbox Stretch="Uniform">
+              <local:GameCover Width="150" Height="200" Source="{Binding Artwork}" />
+            </Viewbox>
+            <Border IsVisible="{Binding Game.Estimated}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4"
+                    Padding="5,1" Background="{DynamicResource SideBrush}" CornerRadius="3">
+              <TextBlock Text="Est." FontSize="12" Foreground="{DynamicResource TextBrush}" />
+            </Border>
+          </Grid>
+          <TextBlock Text="{Binding Game.Title}" FontSize="14" Height="38" TextAlignment="Center"
+                     TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="ScrollViewer#Body /template/ ScrollBar:vertical">
+      <Setter Property="Width" Value="8" />
+      <Setter Property="MinWidth" Value="8" />
+    </Style>
+    <Style Selector="Button.danger /template/ ContentPresenter">
+      <Setter Property="Background" Value="#B72834" />
+      <Setter Property="BorderBrush" Value="#B72834" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#CD2F3B" />
+    </Style>
+    <Style Selector="Button.danger:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="#941C28" />
+    </Style>
+    <Style Selector="Button.danger:focus-visible /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Border.grip">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.grip:pointerover, Border.grip:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+    </Style>
+    <Style Selector="Border.queueRow">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.queueRow.drop">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+    </Style>
+    <Style Selector="Grid.moving">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="TextBlock.date">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TextBlock.date.today">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.arrow:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Opacity" Value="0.32" />
+    </Style>
+    <Style Selector="Button.link.help">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="8,0,0,0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="BorderThickness" Value="1.25" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Content" Value="?" />
+    </Style>
+    <Style Selector="Button.link.version">
+      <Setter Property="Padding" Value="2,1" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.game">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="4" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.game:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.game:focus-visible /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.game.clear">
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="CornerRadius" Value="15" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <Style Selector="StackPanel#DiscoveryPanel">
+      <Setter Property="Spacing" Value="16" />
+    </Style>
+    <Style Selector="StackPanel.gameDetails">
+      <Setter Property="Spacing" Value="20" />
+    </Style>
+    <Style Selector="Window.compact StackPanel#DiscoveryPanel, Window.compact StackPanel.gameDetails">
+      <Setter Property="Spacing" Value="9" />
+    </Style>
+    <Style Selector="Button.source">
+      <Setter Property="Background" Value="{DynamicResource SideBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Button.source.preferred">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.source:pointerover /template/ ContentPresenter, Button.source:focus-visible /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.provider">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="12,3,0,0" />
+    </Style>
+  </Window.Styles>
+  <Grid ColumnDefinitions="180,*" RowDefinitions="*,36">
+    <Border Background="{DynamicResource SideBrush}" BorderBrush="{DynamicResource LineBrush}"
+            BorderThickness="0,0,1,0" Padding="6,17,6,13">
+      <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Top" Spacing="3">
+          <Button x:Name="DashboardButton" Classes="nav" Classes.current="{Binding Dashboard}"
+                Tag="Dashboard" Click="Navigate" AutomationProperties.Name="Dashboard">
+          <StackPanel Orientation="Horizontal" Spacing="15">
+            <Path Data="M2,10 L11,2 L20,10 M4,9 V20 H9 V14 H13 V20 H18 V9" />
+            <TextBlock Text="Dashboard" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+          <Button x:Name="DownloadsButton" Classes="nav" Classes.current="{Binding Downloads}"
+                Tag="Downloads" Click="Navigate" AutomationProperties.Name="Downloads">
+          <StackPanel Orientation="Horizontal" Spacing="15">
+            <Path Data="M11,2 V14 M6,9 L11,14 L16,9 M2,15 V20 H20 V15" />
+            <TextBlock Text="Downloads" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Spacing="3">
+          <Button x:Name="PluginsButton" Classes="nav" Classes.current="{Binding PluginsPage}"
+                Tag="Plugins" Click="Navigate" AutomationProperties.Name="Plugins">
+          <StackPanel Orientation="Horizontal" Spacing="15">
+            <Path Data="M7,2 V7 M15,2 V7 M4,7 H18 M5,7 V11 C5,19 17,19 17,11 V7 M11,17 V21" />
+            <TextBlock Text="Plugins" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+          <Button x:Name="SettingsButton" Classes="nav" Classes.current="{Binding Settings}"
+                Tag="Settings" Click="Navigate" AutomationProperties.Name="Settings">
+          <StackPanel Orientation="Horizontal" Spacing="15">
+            <Path Data="M9,2 H13 L14,5 L16,6 L19,5 L21,9 L18,11 V13 L20,15 L18,18 L15,17 L13,18 L13,21 H9 L8,18 L6,17 L3,18 L1,15 L4,12 V10 L1,8 L3,5 L6,6 L8,5 Z M14,11.5 A3,3 0 1 1 8,11.5 A3,3 0 1 1 14,11.5" />
+            <TextBlock Text="Settings" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Column="1" Margin="24,17,24,0" RowDefinitions="Auto,Auto,*">
+      <TextBox x:Name="Search" Classes="search" IsVisible="{Binding SearchVisible}" Text="{Binding Query, Mode=TwoWay}"
+               PlaceholderText="Search games or paste a link"
+               AutomationProperties.Name="Search games or paste a link" ToolTip.Tip="Game title, Steam App ID, provider ID, link, magnet or torrent path (Ctrl+K)">
+        <TextBox.InnerLeftContent>
+          <Path Margin="12,0,0,0" Width="19" Height="20" VerticalAlignment="Center" StrokeThickness="1.55"
+                Stroke="{DynamicResource MutedBrush}" Data="M14,8 A6.5,6.5 0 1 1 1,8 A6.5,6.5 0 1 1 14,8 M12,13 L18,19" />
+        </TextBox.InnerLeftContent>
+        <TextBox.InnerRightContent>
+          <Button x:Name="ClearSearch" Classes="game clear" IsVisible="{Binding HasQuery}" Click="ClearSearchClick"
+                  Margin="0,0,5,0" ToolTip.Tip="Clear search" AutomationProperties.Name="Clear search">
+            <Path Width="14" Height="14" StrokeThickness="1.75" StrokeLineCap="Round"
+                  Stroke="{Binding $parent[Button].Foreground}" Data="{StaticResource ClearGlyph}" />
+          </Button>
+        </TextBox.InnerRightContent>
+      </TextBox>
+      <StackPanel Grid.Row="1">
+        <TextBlock x:Name="FeedbackMessage" Margin="0,9,0,0" Classes="muted" Text="{Binding Feedback}" IsVisible="{Binding HasFeedback}" />
+        <Border x:Name="ExtractionPanel" IsVisible="False" Background="{DynamicResource SideBrush}"
+                Padding="14,10" CornerRadius="6" Margin="0,8,12,12">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="7" VerticalAlignment="Center">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" x:Name="ExtractionAmount" Margin="10,0,0,0" FontSize="13" VerticalAlignment="Center" />
+                <TextBlock x:Name="ExtractionTitle" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+              </DockPanel>
+              <ProgressBar x:Name="ExtractionBar" Height="5" Foreground="{DynamicResource AccentBrush}"
+                           Background="{DynamicResource TrackBrush}" AutomationProperties.Name="Extraction progress" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Cancel" x:Name="StopExtraction" Click="CancelExtraction" />
+          </Grid>
+        </Border>
+      </StackPanel>
+      <Border x:Name="SearchPanel" Grid.Row="2" ZIndex="5" VerticalAlignment="Top" Background="{DynamicResource SideBrush}"
+              BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="7"
+              Margin="0,5,0,0" Padding="6" IsVisible="{Binding HasSuggestions}">
+        <Grid RowDefinitions="Auto,*">
+          <DockPanel IsVisible="{Binding ShowingRecentSearches}" Margin="12,0,2,4">
+            <Button x:Name="ClearRecents" DockPanel.Dock="Right" Classes="link" Click="ClearRecentsClick"
+                    FontSize="13" Content="Clear all" AutomationProperties.Name="Clear all recent searches" />
+            <Button x:Name="OlderSearches" DockPanel.Dock="Right" Classes="link" Click="PageSearches"
+                    FontSize="13" Content="Older" IsVisible="{Binding HasOlderSearches}" AutomationProperties.Name="Older searches" />
+            <Button x:Name="NewerSearches" DockPanel.Dock="Right" Classes="link" Click="PageSearches"
+                    FontSize="13" Content="Newer" IsVisible="{Binding HasNewerSearches}" AutomationProperties.Name="Newer searches" />
+            <TextBlock Classes="muted" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="Recent searches" />
+          </DockPanel>
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="TitleSuggestions" ItemsSource="{Binding Suggestions}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:SearchChoice">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                    <Button Classes="game choice" HorizontalContentAlignment="Stretch" Padding="12,7"
+                            Click="ChooseSearch" AutomationProperties.Name="{Binding Title}">
+                      <DockPanel>
+                        <Path IsVisible="{Binding IsRecent}" Width="17" Height="17" Margin="0,0,12,0" VerticalAlignment="Center"
+                              Stroke="{DynamicResource MutedBrush}" StrokeLineCap="Round" StrokeThickness="1.4"
+                              Data="M1.5,8.5 A7,7 0 1 1 15.5,8.5 A7,7 0 1 1 1.5,8.5 M8.5,4.5 V8.5 L11.5,10.5" />
+                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      </DockPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="game clear" Click="ForgetRecent" IsVisible="{Binding IsRecent}"
+                            Margin="0,0,3,0" ToolTip.Tip="Remove from recent searches" AutomationProperties.Name="{Binding RemoveLabel}">
+                      <Path Width="14" Height="14" StrokeThickness="1.5" StrokeLineCap="Round"
+                            Stroke="{Binding $parent[Button].Foreground}" Data="{StaticResource ClearGlyph}" />
+                    </Button>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+      <ScrollViewer Grid.Row="2" x:Name="Body" AllowAutoHide="False" IsScrollInertiaEnabled="False" Classes.hasSearch="{Binding SearchVisible}" HorizontalScrollBarVisibility="Disabled">
+        <Panel Margin="0,0,12,24">
+          <StackPanel x:Name="DashboardPanel" IsVisible="{Binding ShowHome}" Spacing="16">
+            <StackPanel x:Name="ActivitySection" IsVisible="{Binding ShowActivity}">
+              <Grid Margin="0,2,0,13" ColumnDefinitions="310,1,*">
+                <Grid ColumnDefinitions="126,*" VerticalAlignment="Center">
+                  <Grid Width="106" Height="106" HorizontalAlignment="Left" Margin="5,0,0,0">
+                    <Ellipse Stroke="{DynamicResource TrackBrush}" StrokeThickness="15" />
+                    <local:ActivityRing Jobs="{Binding Jobs}" />
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                      <TextBlock HorizontalAlignment="Center" FontSize="23" FontWeight="SemiBold" Text="{Binding Jobs.Count}" />
+                      <TextBlock HorizontalAlignment="Center" FontSize="12" Classes="muted" Text="Total" />
+                    </StackPanel>
+                  </Grid>
+                  <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,22,0">
+                    <TextBlock Classes="section" Text="Download activity" />
+                    <Grid ColumnDefinitions="18,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="2">
+                      <Border Grid.Row="0" Width="9" Height="9" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource ActiveBrush}" />
+                      <TextBlock Grid.Row="0" Grid.Column="1" Text="Active" FontSize="14" />
+                      <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Active}" FontSize="14" />
+                      <Border Grid.Row="1" Width="9" Height="9" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource QueuedBrush}" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Text="Queued" FontSize="14" />
+                      <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Queued}" FontSize="14" />
+                      <Border Grid.Row="2" Width="9" Height="9" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource PausedBrush}" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Text="Paused" FontSize="14" />
+                      <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Paused}" FontSize="14" />
+                      <Border Grid.Row="3" Width="9" Height="9" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource CompleteBrush}" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Text="Completed" FontSize="14" />
+                      <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Completed}" FontSize="14" />
+                      <Border Grid.Row="4" Width="9" Height="9" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource FailedBrush}" />
+                      <TextBlock Grid.Row="4" Grid.Column="1" Text="Failed" FontSize="14" />
+                      <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding Failed}" FontSize="14" />
+                    </Grid>
+                  </StackPanel>
+                </Grid>
+                <Border Grid.Column="1" Background="{DynamicResource LineBrush}" />
+                <Grid Grid.Column="2" Margin="22,0,10,0" RowDefinitions="Auto,*,Auto" RowSpacing="6">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}"
+                               FontWeight="SemiBold" Text="{Binding Speed}" />
+                    <TextBlock Classes="section" Text="Download speed" />
+                  </DockPanel>
+                  <local:SpeedGraph Grid.Row="1" MinHeight="65" Samples="{Binding SpeedHistory}" />
+                  <DockPanel Grid.Row="2">
+                    <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="13" Text="{Binding PeakLabel}" />
+                    <TextBlock Classes="muted" FontSize="13" Text="Last 60 seconds" />
+                  </DockPanel>
+                </Grid>
+              </Grid>
+              <Border Classes="rule" />
+            </StackPanel>
+            <StackPanel x:Name="PopularSection" IsVisible="{Binding PopularVisible}" Spacing="7">
+              <DockPanel>
+                <Button x:Name="AllPopular" DockPanel.Dock="Right" Classes="link" Content="View all" Click="ViewPopular"
+                        AutomationProperties.Name="View all popular games" />
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Classes="heading" Text="Popular games" VerticalAlignment="Center" />
+                  <TextBlock Classes="provider" Text="{Binding CatalogCaption}" />
+                </StackPanel>
+              </DockPanel>
+              <TextBlock Classes="muted" Text="{Binding PopularMessage}" IsVisible="{Binding !!PopularMessage}" />
+              <ItemsControl x:Name="PopularPreview" ItemsSource="{Binding PreviewGames}" Margin="-8,0,-8,0"
+                            ItemsPanel="{StaticResource GameGrid}" ItemTemplate="{StaticResource GameTile}" />
+              <Border Classes="rule" />
+            </StackPanel>
+            <StackPanel x:Name="CalendarSection" IsVisible="{Binding CalendarVisible}" Spacing="7">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12">
+                  <Button x:Name="ThisWeek" Classes="link" Click="Today" Content="This week" IsVisible="{Binding !AtToday}" />
+                  <TextBlock Classes="muted" FontSize="14" VerticalAlignment="Center" Text="{Binding WeekLabel}" />
+                  <Button x:Name="AllReleases" Classes="link" Content="View all" IsEnabled="{Binding !CalendarMessage}" Click="ViewReleases"
+                          AutomationProperties.Name="View all releases" />
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*">
+                  <TextBlock Classes="heading" Text="Release calendar" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="provider" Text="{Binding CatalogCaption}" TextTrimming="CharacterEllipsis" />
+                </Grid>
+              </DockPanel>
+              <Grid ColumnDefinitions="30,*,30" Margin="0,0,0,-5">
+                <Button x:Name="PreviousWeek" Grid.Column="0" Classes="link arrow" Click="Previous" IsEnabled="{Binding HasPrevious}"
+                        VerticalAlignment="Stretch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0" Margin="0,29,0,48"
+                        AutomationProperties.Name="Previous week" ToolTip.Tip="Previous week">
+                  <Path Width="16" Height="24" Data="M12,3 L3,12 L12,21" Stroke="{Binding $parent[Button].Foreground}"
+                        StrokeThickness="2.1" StrokeJoin="Round" StrokeLineCap="Round" />
+                </Button>
+                <Grid Grid.Column="1" x:Name="WeekViewport" ClipToBounds="True">
+                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Classes="muted"
+                             Text="{Binding CalendarMessage}" IsVisible="{Binding !!CalendarMessage}" />
+                  <ItemsControl x:Name="WeekStrip" ItemsSource="{Binding WeekGames}" ItemTemplate="{StaticResource WeekTile}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><UniformGrid Rows="1" Columns="7" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                  <ItemsControl x:Name="OutgoingWeek" IsVisible="False" IsHitTestVisible="False" KeyboardNavigation.TabNavigation="None"
+                                ItemTemplate="{StaticResource WeekTile}" ItemsPanel="{Binding #WeekStrip.ItemsPanel}" />
+                </Grid>
+                <Button x:Name="NextWeek" Grid.Column="2" Classes="link arrow" Click="Next" IsEnabled="{Binding HasNext}"
+                        VerticalAlignment="Stretch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0" Margin="0,29,0,48"
+                        AutomationProperties.Name="Next week" ToolTip.Tip="Next week">
+                  <Path Width="16" Height="24" Data="M4,3 L13,12 L4,21" Stroke="{Binding $parent[Button].Foreground}"
+                        StrokeThickness="2.1" StrokeJoin="Round" StrokeLineCap="Round" />
+                </Button>
+              </Grid>
+              <Border Classes="rule" />
+            </StackPanel>
+            <StackPanel x:Name="RecentSection" IsVisible="{Binding ShowRecent}" Spacing="16">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="link" Content="View all" Tag="Downloads" Click="Navigate" />
+                <TextBlock Classes="heading" Text="Recent downloads" VerticalAlignment="Center" />
+              </DockPanel>
+              <StackPanel IsVisible="{Binding Empty}" Classes="empty" HorizontalAlignment="Center" Spacing="10">
+                <Path Width="54" Height="53" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2.2" StrokeLineCap="Round"
+                      StrokeJoin="Round" Data="M27,2 V29 M17,19 L27,29 L37,19 M13,15 H10 L2,36 V47 H52 V36 L44,15 H41 M2,36 H17 L21,41 H33 L37,36 H52" />
+                <TextBlock Classes="section" HorizontalAlignment="Center" Text="No downloads yet" />
+                <TextBlock Classes="muted" HorizontalAlignment="Center" Text="Paste a direct link above and press Enter to get started." />
+                <Button Classes="link" HorizontalAlignment="Center" Content="View plugins" Tag="Plugins" Click="Navigate" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Recent}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="core:DownloadJob">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,7">
+                      <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding FilePath}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Text="{Binding Status}" ToolTip.Tip="{Binding StatusDetail}" Classes="muted" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Border Classes="rule" />
+            </StackPanel>
+            <StackPanel IsVisible="{Binding NoSections}" Classes="empty" Spacing="8" HorizontalAlignment="Center">
+              <TextBlock Classes="section" Text="All dashboard sections are hidden" />
+              <Button Classes="link" HorizontalAlignment="Center" Content="Customize dashboard" Tag="Settings" Click="Navigate" />
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel x:Name="DiscoveryPanel" IsVisible="{Binding Browsing}">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Classes="provider" Text="{Binding CatalogCaption}" />
+              <Button x:Name="DiscoveryBack" Classes="link" HorizontalAlignment="Left" Click="DiscoveryBackClick"
+                      AutomationProperties.Name="{Binding BackLabel}" ToolTip.Tip="Back (Esc)">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Data="M2,8 H17 M9,1 L2,8 L9,15" Width="18" Height="16" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.6" />
+                  <TextBlock Text="{Binding BackLabel}" />
+                </StackPanel>
+              </Button>
+            </DockPanel>
+            <StackPanel IsVisible="{Binding ShowingResults}" Spacing="14">
+              <DockPanel>
+                <ComboBox x:Name="SearchSort" DockPanel.Dock="Right" Width="180" IsVisible="{Binding CanSort}"
+                          AutomationProperties.Name="Sort search results" ItemsSource="{Binding SearchOrderLabels}"
+                          SelectedIndex="{Binding SearchOrderIndex, Mode=TwoWay}" />
+                <TextBlock Classes="heading" VerticalAlignment="Center" Text="{Binding ResultsHeading}" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+              <Border Classes="rule" />
+              <StackPanel IsVisible="{Binding NoResults}" HorizontalAlignment="Center" Spacing="12" Margin="0,48">
+                <TextBlock Classes="section" HorizontalAlignment="Center" Text="No games found" />
+                <TextBlock Classes="muted" Text="Try another title or Steam App ID." />
+                <Button Classes="link" HorizontalAlignment="Center" Click="ViewPopular" Content="Browse popular games" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Results}" IsVisible="{Binding ShowingGrid}" Margin="-8,0,-8,0"
+                            ItemsPanel="{StaticResource GameGrid}" ItemTemplate="{StaticResource GameTile}" />
+              <ItemsControl x:Name="ResultRows" ItemsSource="{Binding Results}" IsVisible="{Binding !ShowingGrid}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:GameCard">
+                    <Button Classes="game" Click="OpenGame" AutomationProperties.Name="{Binding Game.Title}" Margin="0,0,0,6">
+                      <Grid ColumnDefinitions="69,*,Auto" ColumnSpacing="18">
+                        <local:GameCover Width="69" Height="92" Source="{Binding Artwork}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                          <TextBlock Classes="section" Text="{Binding Game.Title}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="muted" Text="{Binding Game.Genre}" />
+                          <TextBlock Classes="muted" FontSize="13" Text="{Binding Identifier}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Margin="0,0,12,0" Classes="muted" Text="{Binding Release}" VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <ContentControl Content="{Binding SelectedGame}" HorizontalContentAlignment="Stretch" IsVisible="{Binding ShowingGame}">
+              <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="local:GameCard">
+                  <StackPanel Classes="gameDetails">
+                    <Grid ColumnDefinitions="210,*" ColumnSpacing="26">
+                      <local:GameCover Width="210" Height="280" Source="{Binding Artwork}" />
+                      <StackPanel Grid.Column="1" Spacing="13" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Game.Title}" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Rating}" Foreground="{DynamicResource CompleteBrush}" IsVisible="{Binding !!Rating}" FontWeight="SemiBold" />
+                        <Border Classes="rule" />
+                        <Grid ColumnDefinitions="116,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+                          <TextBlock Classes="muted" Text="Developer" />
+                          <TextBlock Grid.Column="1" Text="{Binding Game.Developer}" TextWrapping="Wrap" />
+                          <TextBlock Grid.Row="1" Classes="muted" Text="Genre" />
+                          <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Game.Genre}" TextWrapping="Wrap" />
+                          <TextBlock Grid.Row="2" Classes="muted" Text="Platforms" />
+                          <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Game.Platforms}" TextWrapping="Wrap" />
+                          <TextBlock Grid.Row="3" Classes="muted" Text="Release date" />
+                          <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Release}" TextWrapping="Wrap" />
+                          <TextBlock Grid.Row="4" Classes="muted" VerticalAlignment="Center" Text="{Binding IdLabel}" TextTrimming="CharacterEllipsis" />
+                          <Button Grid.Row="4" Grid.Column="1" Classes="link" Padding="0" MinHeight="0"
+                                  Click="OpenStore" IsVisible="{Binding HasPage}" ToolTip.Tip="{Binding Game.PageUrl}"
+                                  AutomationProperties.Name="{Binding Identifier}" Content="{Binding Id}" />
+                          <SelectableTextBlock Grid.Row="4" Grid.Column="1" IsVisible="{Binding !HasPage}" Text="{Binding Id}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Game.Stores}" IsVisible="{Binding HasStores}">
+                          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="core:StoreLink">
+                              <Button Click="OpenStore" Margin="0,0,10,6" ToolTip.Tip="{Binding Url}">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                  <TextBlock Text="{Binding Name}" />
+                                  <TextBlock Classes="muted" Text="{Binding Identifier}" IsVisible="{Binding !!Identifier}" />
+                                </StackPanel>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Grid>
+                    <Border Classes="rule" />
+                  </StackPanel>
+                </DataTemplate>
+              </ContentControl.ContentTemplate>
+            </ContentControl>
+            <StackPanel IsVisible="{Binding ShowingGame}" Spacing="14">
+              <StackPanel IsVisible="{Binding HasSources}" Spacing="6">
+                <StackPanel Spacing="6" IsVisible="{Binding CheckingSources}">
+                  <TextBlock Classes="muted" Text="Checking sources…" />
+                  <ProgressBar Height="3" Foreground="{DynamicResource AccentBrush}" IsIndeterminate="{Binding CheckingSources}" />
+                </StackPanel>
+                <ItemsControl x:Name="SourceButtons" ItemsSource="{Binding SourceButtons}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:SourceButton">
+                      <Button Classes="source" Classes.preferred="{Binding Preferred}" Click="OpenSource" ToolTip.Tip="{Binding Hint}" Margin="0,0,10,6"
+                              AutomationProperties.Name="{Binding Source.Info.Label}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                          <local:PluginIcon Png="{Binding Source.Icon}" Width="18" Height="18" />
+                          <TextBlock Grid.Column="1" Text="{Binding Source.Info.Label}" TextTrimming="CharacterEllipsis"
+                                     MaxWidth="230" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          <Path Grid.Column="2" Data="M1,2 L5,6 L9,2" Stroke="{DynamicResource MutedBrush}"
+                                VerticalAlignment="Center" Width="10" Height="8" StrokeThickness="1.6" IsVisible="{Binding HasOptions}" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="muted" Text="{Binding SourceStatus}" TextWrapping="Wrap" IsVisible="{Binding !!SourceStatus}" />
+              </StackPanel>
+              <StackPanel Spacing="8">
+                <TextBlock Classes="section" Text="About the game" />
+                <TextBlock Text="{Binding SelectedGame.Game.Description}" TextWrapping="Wrap" LineHeight="24" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel x:Name="DownloadsPanel" IsVisible="{Binding ShowQueue}" Spacing="14">
+            <DockPanel>
+              <Button x:Name="OpenTorrent" DockPanel.Dock="Right" Margin="10,0,0,0" Click="PickTorrent" Content="Open torrent…" />
+              <Button DockPanel.Dock="Right" x:Name="AddLinks" Click="AddLinksClick" Content="Add links…" />
+              <Button DockPanel.Dock="Right" x:Name="SelectedActions" Classes="link" IsVisible="False"
+                      Margin="0,0,10,0" Click="ShowActions" />
+              <TextBlock Classes="heading" Text="Downloads" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock IsVisible="{Binding Scheduled}" Classes="muted" Text="{Binding ScheduleLabel}" />
+            <Border IsVisible="{Binding !!VerificationNotice}" Background="{DynamicResource InputBrush}"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="5" Padding="12,8">
+              <DockPanel>
+                <Button x:Name="VerifySite" DockPanel.Dock="Right" Content="Open site…" Click="StartVerification"
+                        Margin="12,0,0,0" VerticalAlignment="Center" />
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Text="{Binding VerificationNotice}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="Use Download in the in-app browser to add matching files to this queue." Classes="muted" FontSize="13" TextWrapping="Wrap" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Grid ColumnDefinitions="*,152,152,Auto" ColumnSpacing="8">
+              <TextBox x:Name="FindDownloads" PlaceholderText="Filter files or packages" Text="{Binding HistorySearch, Mode=TwoWay}" AutomationProperties.Name="Filter downloads" />
+              <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding SortOptions}" SelectedIndex="{Binding HistoryOrder, Mode=TwoWay}" AutomationProperties.Name="Sort downloads" />
+              <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{Binding RangeOptions}" SelectedIndex="{Binding HistoryRange, Mode=TwoWay}" AutomationProperties.Name="Download dates" />
+              <Button Grid.Column="3" Classes="link" Content="Reset" Click="ResetFilters" />
+            </Grid>
+            <ListBox x:Name="Filters" Classes="filters" SelectionChanged="FilterChanged" SelectedIndex="0"
+                     AutomationProperties.Name="Download status" HorizontalAlignment="Left">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <x:String>All</x:String>
+              <x:String>Active</x:String>
+              <x:String>Queued</x:String>
+              <x:String>Paused</x:String>
+              <x:String>Completed</x:String>
+              <x:String>Failed</x:String>
+              <x:String>Issues</x:String>
+            </ListBox>
+            <Border Classes="rule" />
+            <DockPanel Margin="0,-6,0,-6">
+              <Button x:Name="ColumnsButton" DockPanel.Dock="Right" Classes="link" Content="Columns" ToolTip.Tip="Choose download columns">
+                <Button.Flyout>
+                  <Flyout>
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="Download columns" FontWeight="SemiBold" />
+                      <CheckBox x:Name="SpeedColumn" Content="Speed" IsChecked="{Binding ShowSpeed, Mode=TwoWay}" />
+                      <CheckBox x:Name="EtaColumn" Content="ETA" IsChecked="{Binding ShowEta, Mode=TwoWay}" />
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+              <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh" Classes="link" Click="RefreshDownloads"
+                      ToolTip.Tip="Check downloaded files on disk (F5)" />
+              <TextBlock Classes="muted" Text="{Binding HistoryTotals}" FontSize="13" VerticalAlignment="Center"
+                         TextWrapping="Wrap" IsVisible="{Binding !Empty}" />
+            </DockPanel>
+            <Grid Classes="columnHeadings" ColumnDefinitions="1.6*,126,1.55*,Auto,Auto,36" ColumnSpacing="7" Margin="7,0">
+              <TextBlock Text="Name" />
+              <TextBlock Grid.Column="1" Text="Status" />
+              <TextBlock Grid.Column="2" Text="Progress" />
+              <TextBlock Grid.Column="3" Width="92" IsVisible="{Binding ShowSpeed}" Text="Speed" />
+              <TextBlock Grid.Column="4" Width="64" IsVisible="{Binding ShowEta}" Text="ETA" />
+            </Grid>
+            <Border Classes="rule" />
+            <TextBlock Text="{Binding EmptyMessage}" IsVisible="{Binding NoMatches}" Classes="muted" HorizontalAlignment="Center" Margin="0,45" />
+            <ListBox x:Name="TransferList" Classes="transfers" SelectionMode="Multiple" ItemsSource="{Binding Rows}"
+                     SelectionChanged="SelectionUpdated" AutomationProperties.Name="Downloads"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                     KeyDown="DownloadKeyDown" Margin="0,-14,0,0">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:TransferRow">
+                  <Border Classes="queueRow" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1"
+                          DoubleTapped="OpenLocation" ContextRequested="RowContextRequested" Padding="7,0">
+                    <Grid ColumnDefinitions="1.6*,126,1.55*,Auto,Auto,36" ColumnSpacing="7" MinHeight="54">
+                      <Grid ColumnDefinitions="Auto,Auto,*" VerticalAlignment="Center" Classes.child="{Binding Child}">
+                        <Border Classes="grip priority" IsVisible="{Binding CanMove}" Focusable="True" Cursor="SizeAll"
+                                Width="26" Height="34" CornerRadius="4" Margin="0,0,4,0"
+                                AutomationProperties.Name="{Binding MoveLabel}" ToolTip.Tip="Drag to prioritize or use the up and down keys"
+                                PointerPressed="BeginPriority" PointerMoved="DragPriority" PointerReleased="DropPriority"
+                                PointerCaptureLost="CancelPriority" KeyDown="PriorityKey">
+                          <Path Width="18" Height="16" Stroke="{DynamicResource MutedBrush}" StrokeThickness="2"
+                                StrokeLineCap="Round" Data="M2,3 H16 M2,8 H16 M2,13 H16" IsHitTestVisible="False"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Button Grid.Column="1" IsVisible="{Binding Group}" Content="{Binding Arrow}" Classes="link" FontSize="21" Padding="5,1"
+                                Click="ExpandPackage" AutomationProperties.Name="Expand or collapse package" />
+                        <TextBlock Grid.Column="2" Classes="filename" Classes.package="{Binding Group}" Text="{Binding Name}"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextAlignment="Left"
+                                   ToolTip.Tip="{Binding Details}" />
+                      </Grid>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left" Spacing="2"
+                                  ToolTip.Tip="{Binding StatusDetail}" ToolTip.ShowDelay="150">
+                        <TextBlock Classes="status" Classes.complete="{Binding Completed}" Classes.active="{Binding Active}"
+                                   Classes.failed="{Binding Failed}" Classes.paused="{Binding Paused}"
+                                   Text="{Binding Status}" AutomationProperties.HelpText="{Binding StatusDetail}" />
+                        <TextBlock IsVisible="{Binding HasSubtitle}" Classes="muted" FontSize="12" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Spacing="5" VerticalAlignment="Center" Margin="0,0,9,0">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="5">
+                          <TextBlock FontSize="13" Text="{Binding Amount}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Amount}" />
+                          <TextBlock Grid.Column="1" FontSize="13" Text="{Binding Percent}" />
+                        </Grid>
+                        <ProgressBar MinWidth="0" Height="5" Value="{Binding Progress}"
+                                     Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource TrackBrush}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="3" Width="92" IsVisible="{ReflectionBinding $parent[Window].DataContext.ShowSpeed}" Classes="cell muted" Text="{Binding Rate}" />
+                      <TextBlock Grid.Column="4" Width="64" IsVisible="{ReflectionBinding $parent[Window].DataContext.ShowEta}" Classes="cell muted" Text="{Binding Remaining}" />
+                      <Button Grid.Column="5" Classes="link more" Content="•••" Click="ShowActions" HorizontalAlignment="Center"
+                              AutomationProperties.Name="Download actions" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+
+          <StackPanel x:Name="PluginsPanel" IsVisible="{Binding PluginsPage}" IsEnabled="{Binding !IsChecking}" Spacing="16">
+            <TextBlock Classes="heading" Text="Plugins" />
+            <Border Classes="rule" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" x:Name="UpdateAll" Content="Update all" Click="UpdateAllPlugins"
+                      IsEnabled="{Binding PluginUpdateAvailable}" ToolTip.Tip="Update installed plugins from the verified catalog" />
+              <TextBlock Classes="section" VerticalAlignment="Center" Text="Installed plugins" />
+            </DockPanel>
+            <TextBlock Classes="muted" Text="{Binding PluginUpdateStatus}" IsVisible="{Binding !!PluginUpdateStatus}"
+                       TextWrapping="Wrap" />
+            <TextBlock Classes="muted" Text="No catalog plugins installed" IsVisible="{Binding NoPlugins}" />
+            <ItemsControl x:Name="InstalledProviders" ItemsSource="{Binding PluginRows}" IsVisible="{Binding !NoPlugins}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:PluginRow">
+                  <Grid ColumnDefinitions="*,84,126,Auto" ColumnSpacing="12" Margin="0,6">
+                    <DockPanel>
+                      <local:PluginIcon Png="{Binding Release.IconPng}" Width="25" Height="25" Margin="0,0,12,0" />
+                      <StackPanel VerticalAlignment="Center" Spacing="3">
+                        <DockPanel HorizontalAlignment="Left">
+                          <Button Classes="link help" DockPanel.Dock="Right" Click="PluginInfo" ToolTip.Tip="Plugin help"
+                                  AutomationProperties.Name="{Binding Name, StringFormat='Help for {0}'}" />
+                          <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                        <DockPanel HorizontalAlignment="Left">
+                          <Button DockPanel.Dock="Right" Classes="link" FontSize="12" Padding="4,0" Margin="6,0,0,0"
+                                  Content="Remove" Click="RemovePlugin" IsVisible="{Binding !Plugin.IsManual}"
+                                  AutomationProperties.Name="{Binding Name, StringFormat='Remove {0}'}" />
+                          <TextBlock Classes="muted" FontSize="13" VerticalAlignment="Center" Text="{Binding Plugin.Id}" TextWrapping="NoWrap"
+                                     TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Plugin.Id}" />
+                        </DockPanel>
+                      </StackPanel>
+                    </DockPanel>
+                    <Button Grid.Column="1" Classes="link version" HorizontalAlignment="Left" Click="PluginInfo" ToolTip.Tip="View changelog"
+                            AutomationProperties.Name="{Binding Name, StringFormat='Changelog for {0}'}"
+                            Content="{Binding Plugin.Version, StringFormat='v{0}'}" />
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+                      <Button Classes="link" Content="{Binding SettingsAction}" HorizontalAlignment="Center"
+                              IsVisible="{Binding Configurable}" Click="ConfigurePlugin" />
+                      <TextBlock Classes="muted" Text="{Binding StatusNote}" IsVisible="{Binding !!StatusNote}" FontSize="13"
+                                 HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <ToggleSwitch Classes="plugin" Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                  IsChecked="{Binding Plugin.Enabled, Mode=OneWay}" IsEnabled="{Binding !Plugin.IsManual}"
+                                  AutomationProperties.Name="{Binding Name}" Click="TogglePlugin"
+                                  OnContent="{x:Null}" OffContent="{x:Null}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Expander x:Name="SharedDependencies" Header="Shared dependencies" IsVisible="{Binding HasDependencies}">
+              <ItemsControl ItemsSource="{Binding Dependencies}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:PluginRow">
+                    <Grid ColumnDefinitions="*,84,169" Margin="4" ColumnSpacing="12">
+                      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                        <Button Classes="link help" Click="PluginInfo" AutomationProperties.Name="{Binding Name, StringFormat='Help for {0}'}" />
+                      </StackPanel>
+                      <Button Grid.Column="1" Classes="link version" HorizontalAlignment="Left" Click="PluginInfo" ToolTip.Tip="View changelog"
+                              AutomationProperties.Name="{Binding Name, StringFormat='Changelog for {0}'}"
+                              Content="{Binding Plugin.Version, StringFormat='v{0}'}" />
+                      <Button Grid.Column="2" Classes="link" Content="{Binding Usage}" IsVisible="{Binding !Unused}" Click="DependencyUsers" />
+                      <Button Grid.Column="2" Classes="link" Content="Remove" IsVisible="{Binding Unused}" Click="RemovePlugin" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Expander>
+            <Border Classes="rule" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Classes="link" Content="Refresh" Click="RefreshPlugins" />
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Classes="section" VerticalAlignment="Center" Text="Verified catalog" />
+                <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding CatalogSource}" />
+              </StackPanel>
+            </DockPanel>
+            <TextBlock Classes="muted" Text="{Binding CatalogStatus}" IsVisible="{Binding !!CatalogStatus}" />
+            <ItemsControl ItemsSource="{Binding ProviderCatalog}" IsVisible="{Binding HasCatalog}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:CatalogRow">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,14">
+                    <StackPanel Spacing="6">
+                      <DockPanel>
+                        <local:PluginIcon Png="{Binding Release.IconPng}" Width="21" Height="21" Margin="0,0,9,0" />
+                        <DockPanel HorizontalAlignment="Left">
+                          <Button Classes="link help" DockPanel.Dock="Right" Click="PluginInfo" ToolTip.Tip="Plugin help"
+                                  AutomationProperties.Name="{Binding Release.DisplayName, StringFormat='Help for {0}'}" />
+                          <TextBlock FontWeight="SemiBold" Text="{Binding Release.DisplayName}" ToolTip.Tip="{Binding Release.Id}" TextWrapping="Wrap" />
+                        </DockPanel>
+                      </DockPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="muted" Text="{Binding Release.Publisher}" FontSize="14" VerticalAlignment="Center" />
+                        <TextBlock Classes="muted" Text="·" VerticalAlignment="Center" />
+                        <Button Classes="link version" Content="{Binding Release.Version, StringFormat='v{0}'}" FontSize="14"
+                                Click="PluginInfo" ToolTip.Tip="View changelog"
+                                AutomationProperties.Name="{Binding Release.DisplayName, StringFormat='Changelog for {0}'}" />
+                        <TextBlock Classes="muted" Text="{Binding Release.ApiVersion, StringFormat='·   API {0}'}" FontSize="14" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="{Binding ActionLabel}" Click="InstallPlugin"
+                            VerticalAlignment="Center" IsVisible="{Binding CanInstall}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel IsVisible="{Binding SupportsLocalPlugins}" Spacing="12">
+              <Border Classes="rule" />
+              <DockPanel>
+                <Button DockPanel.Dock="Right" x:Name="DeveloperModeButton" Content="{Binding DeveloperAction}"
+                        AutomationProperties.Name="{Binding DeveloperAction, StringFormat='{}{0} developer mode'}"
+                        Click="ChangeDeveloperMode" />
+                <TextBlock Classes="section" VerticalAlignment="Center" Text="Developer mode" />
+              </DockPanel>
+              <TextBlock Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !DeveloperMode}"
+                         Text="Enable to review unsigned plugins from ZIP files or local build folders." />
+              <StackPanel IsVisible="{Binding DeveloperMode}" Spacing="10">
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="Local plugins are unsigned. Reload to review a new build. Only approved copies run." />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button x:Name="ImportLocalZip" Content="Import ZIP" Click="PickLocalPlugin" />
+                  <Button x:Name="AddLocalFolder" Content="Add folder" Click="PickLocalPlugin" />
+                </StackPanel>
+              </StackPanel>
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding LocalStatus}" IsVisible="{Binding !!LocalStatus}" />
+              <ItemsControl x:Name="LocalPlugins" ItemsSource="{Binding LocalRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:PluginRow">
+                    <StackPanel Spacing="4" Margin="0,6">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding LocalKind}" Margin="8,0,0,0" />
+                        <DockPanel HorizontalAlignment="Left">
+                          <Button Classes="link help" DockPanel.Dock="Right" Click="PluginInfo" ToolTip.Tip="Plugin help"
+                                  AutomationProperties.Name="{Binding Name, StringFormat='Help for {0}'}" />
+                          <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Plugin.Id}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                      </DockPanel>
+                      <TextBlock Classes="muted" FontSize="13" Text="{Binding LocalPath}" ToolTip.Tip="{Binding LocalPath}"
+                                 TextTrimming="CharacterEllipsis" IsVisible="{Binding !!LocalPath}" />
+                      <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button Classes="link version" Click="PluginInfo" ToolTip.Tip="View changelog"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Changelog for {0}'}"
+                                Content="{Binding Plugin.Version, StringFormat='v{0}'}" />
+                        <TextBlock Classes="muted" VerticalAlignment="Center" Text="Disabled" IsVisible="{Binding !Plugin.Enabled}" />
+                        <Button Classes="link" Content="{Binding SettingsAction}" IsVisible="{Binding Configurable}" Click="ConfigurePlugin" />
+                        <Button Classes="link" Content="Reload" Click="ReloadLocalPlugin" IsVisible="{Binding !!LocalPath}"
+                                AutomationProperties.Name="{Binding Plugin.Id, StringFormat='Reload {0}'}" />
+                        <Button Classes="link" Content="{Binding LocalAction}" Click="ToggleLocalPlugin" IsVisible="{Binding !!LocalPath}" />
+                        <Button Classes="link" Content="Remove" Click="RemoveLocalPlugin"
+                                AutomationProperties.Name="{Binding Plugin.Id, StringFormat='Remove local {0}'}" />
+                      </StackPanel>
+                      <TextBlock Classes="muted" Text="{Binding StatusNote}" IsVisible="{Binding !!StatusNote}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel x:Name="SettingsPanel" IsVisible="{Binding Settings}" Spacing="11">
+            <TextBlock Classes="heading" Text="Settings" />
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="Appearance" />
+            <Grid ColumnDefinitions="160,195" RowDefinitions="Auto,Auto" RowSpacing="12">
+              <TextBlock Text="Theme" VerticalAlignment="Center" />
+              <ComboBox x:Name="ThemePicker" Grid.Column="1" HorizontalAlignment="Stretch"
+                        SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}" AutomationProperties.Name="Theme">
+                <x:String>Dark</x:String>
+                <x:String>Light</x:String>
+                <x:String>Midnight</x:String>
+                <x:String>Graphite</x:String>
+                <x:String>Ivory</x:String>
+                <x:String>Pastel Pink</x:String>
+                <x:String>Powder Blue</x:String>
+                <x:String>Lavender</x:String>
+                <x:String>Mint Green</x:String>
+                <x:String>Deep Blue</x:String>
+              </ComboBox>
+              <TextBlock Grid.Row="1" Text="Accent color" VerticalAlignment="Center" />
+              <ComboBox x:Name="AccentPicker" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
+                        SelectedIndex="{Binding AccentIndex, Mode=TwoWay}" AutomationProperties.Name="Accent color">
+                <x:String>Teal</x:String>
+                <x:String>Steel blue</x:String>
+                <x:String>Rose</x:String>
+                <x:String>Amber</x:String>
+                <x:String>Coral</x:String>
+                <x:String>Mint</x:String>
+                <x:String>Violet</x:String>
+                <x:String>Sky</x:String>
+                <x:String>Custom</x:String>
+                <x:String>Theme default</x:String>
+              </ComboBox>
+            </Grid>
+            <Grid ColumnDefinitions="160,150,Auto,*" IsVisible="{Binding CustomAccent}">
+              <TextBlock Text="Hex color" VerticalAlignment="Center" />
+              <TextBox x:Name="CustomInput" Grid.Column="1" Text="{Binding CustomColor, Mode=TwoWay}"
+                       MaxLength="7" PlaceholderText="#RRGGBB" AutomationProperties.Name="Hex color" />
+              <Button x:Name="PickColor" Grid.Column="2" Margin="10,0" Click="ChooseColor" AutomationProperties.Name="Choose color">
+                <StackPanel Orientation="Horizontal" Spacing="9">
+                  <Border Background="{DynamicResource AccentBrush}" CornerRadius="4" Width="21" Height="21" />
+                  <TextBlock VerticalAlignment="Center" Text="Choose color…" />
+                </StackPanel>
+              </Button>
+            </Grid>
+            <Border Classes="rule" />
+            <StackPanel Orientation="Horizontal" Spacing="18">
+              <TextBlock Text="Download columns" VerticalAlignment="Center" />
+              <CheckBox Content="Speed" IsChecked="{Binding ShowSpeed, Mode=TwoWay}" />
+              <CheckBox Content="ETA" IsChecked="{Binding ShowEta, Mode=TwoWay}" />
+            </StackPanel>
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="Dashboard and search" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="28">
+              <ItemsControl x:Name="SectionOrder" ItemsSource="{Binding DashboardRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:DashboardRow">
+                    <Grid Classes="sectionOption" ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,1">
+                      <Border Classes="grip" Width="30" Height="32" CornerRadius="4"
+                              Cursor="SizeAll" Focusable="True" ToolTip.Tip="Drag to reorder or use the up and down keys"
+                              AutomationProperties.Name="{Binding MoveLabel}" PointerPressed="BeginReorder"
+                              PointerMoved="DragSection" PointerReleased="DropSection" PointerCaptureLost="CancelReorder"
+                              KeyDown="ReorderKey">
+                        <Path Width="18" Height="16" Stroke="{DynamicResource MutedBrush}" StrokeThickness="2.2"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                              StrokeLineCap="Round" Data="M2,3 H16 M2,8 H16 M2,13 H16" />
+                      </Border>
+                      <CheckBox Grid.Column="1" Content="{Binding Label}" IsEnabled="{Binding Available}" IsChecked="{Binding Shown, Mode=TwoWay}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Grid.Column="1" Spacing="9">
+                <TextBlock Text="Sort search results by" Classes="muted" />
+                <ComboBox Width="180" AutomationProperties.Name="Default search order" ItemsSource="{Binding SearchOrderLabels}"
+                          SelectedIndex="{Binding SearchOrderIndex, Mode=TwoWay}" />
+              </StackPanel>
+            </Grid>
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="Game sources" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="28">
+              <StackPanel Spacing="6" IsVisible="{Binding HasSources}">
+                <TextBlock Classes="muted" Text="Priority · highest first" />
+                <ItemsControl x:Name="SourceOrder" ItemsSource="{Binding SourceRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:SourceRow">
+                      <Grid Classes="sectionOption" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="0,1">
+                        <Border Classes="grip" Width="30" Height="32" CornerRadius="4"
+                                Cursor="SizeAll" Focusable="True" ToolTip.Tip="Drag to reorder or use the up and down keys"
+                                AutomationProperties.Name="{Binding MoveLabel}" PointerPressed="BeginReorder"
+                                PointerMoved="DragSection" PointerReleased="DropSection" PointerCaptureLost="CancelReorder"
+                                KeyDown="ReorderKey">
+                          <Path Width="18" Height="16" Stroke="{DynamicResource MutedBrush}" StrokeThickness="2.2"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                                StrokeLineCap="Round" Data="M2,3 H16 M2,8 H16 M2,13 H16" />
+                        </Border>
+                        <local:PluginIcon Grid.Column="1" Png="{Binding Icon}" Width="18" Height="18" />
+                        <TextBlock Grid.Column="2" Text="{Binding Info.Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <TextBlock Classes="muted" Text="Install a source in Plugins to set its priority." TextWrapping="Wrap" IsVisible="{Binding !HasSources}" />
+              <StackPanel Grid.Column="1" Spacing="9">
+                <TextBlock Classes="muted" Text="Maximum download sources per game" TextWrapping="Wrap" />
+                <ComboBox x:Name="SourceLimit" Width="100" AutomationProperties.Name="Maximum download sources per game"
+                          ItemsSource="{Binding SourceLimits}" SelectedIndex="{Binding SourceLimitIndex, Mode=TwoWay}" />
+              </StackPanel>
+            </Grid>
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="Downloads" />
+            <CheckBox Content="Refresh file status every minute while viewing Downloads" IsChecked="{Binding AutoRefresh, Mode=TwoWay}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,10,0">
+              <TextBlock VerticalAlignment="Center" Classes="muted" Text="{Binding DownloadDirectory}"
+                         ToolTip.Tip="{Binding DownloadDirectory}" TextTrimming="CharacterEllipsis" />
+              <Button Grid.Column="1" Content="Choose folder" Click="ChooseFolder" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="18">
+              <TextBlock Text="Simultaneous downloads" VerticalAlignment="Center" />
+              <ComboBox Width="86" SelectedIndex="{Binding TransferIndex, Mode=TwoWay}" ItemsSource="{Binding TransferChoices}"
+                        AutomationProperties.Name="Simultaneous downloads" />
+            </StackPanel>
+            <Border Classes="rule" />
+            <Grid ColumnDefinitions="210,Auto">
+              <TextBlock VerticalAlignment="Center" Text="Total speed limit" />
+              <ComboBox Grid.Column="1" Width="175" AutomationProperties.Name="Total speed limit" ItemsSource="{Binding SpeedOptions}" SelectedIndex="{Binding SpeedIndex, Mode=TwoWay}" />
+            </Grid>
+            <Grid ColumnDefinitions="210,Auto">
+              <TextBlock VerticalAlignment="Center" Text="Automatic retries" />
+              <ComboBox Grid.Column="1" Width="175" AutomationProperties.Name="Automatic retries" ItemsSource="{Binding RetryOptions}" SelectedIndex="{Binding RetryCount, Mode=TwoWay}" />
+            </Grid>
+            <CheckBox Content="Only download during these hours" IsChecked="{Binding Scheduled, Mode=TwoWay}" />
+            <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding Scheduled}">
+              <ComboBox Width="110" ItemsSource="{Binding Hours}" SelectedIndex="{Binding StartHour, Mode=TwoWay}" AutomationProperties.Name="Start hour" />
+              <TextBlock Text="to" VerticalAlignment="Center" />
+              <ComboBox Width="110" ItemsSource="{Binding Hours}" SelectedIndex="{Binding EndHour, Mode=TwoWay}" AutomationProperties.Name="End hour" />
+              <TextBlock Text="Local time · Equal hours allow all day" Classes="muted" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Classes="rule" />
+            <Grid ColumnDefinitions="210,Auto">
+              <TextBlock VerticalAlignment="Center" Text="Save new downloads" />
+              <ComboBox Grid.Column="1" Width="220" AutomationProperties.Name="Save new downloads" ItemsSource="{Binding FolderRules}" SelectedIndex="{Binding FolderRule, Mode=TwoWay}" />
+            </Grid>
+            <CheckBox Content="Extract completed archives into separate folders" IsChecked="{Binding AutoExtract, Mode=TwoWay}" />
+            <TextBlock Classes="muted" FontSize="13" Text="ZIP, RAR, 7z and TAR up to 32 GiB. For larger archives or passwords, choose Extract to… in Downloads." />
+            <CheckBox Content="Delete original archives after successful extraction" IsChecked="{Binding CleanArchives, Mode=TwoWay}" />
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="Privacy" />
+            <CheckBox x:Name="RequireHttps" Content="Require HTTPS for downloads" IsChecked="{Binding HttpsOnly, Mode=TwoWay}" />
+            <CheckBox x:Name="RecognizeClipboard" Content="Automatically recognize download and magnet links copied to the clipboard" IsChecked="{Binding MonitorClipboard, Mode=TwoWay}" />
+            <Grid ColumnDefinitions="210,Auto">
+              <TextBlock VerticalAlignment="Center" Text="Keep completed history" />
+              <ComboBox Grid.Column="1" Width="175" AutomationProperties.Name="Keep completed history" ItemsSource="{Binding RetentionOptions}" SelectedIndex="{Binding RetentionIndex, Mode=TwoWay}" />
+            </Grid>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="History limits apply on restart. Logs expire after 7 days." />
+            <TextBlock Classes="muted" IsVisible="{Binding HasEmbeddedBrowser}" Text="Browser data clears when Daunloader exits." />
+            <WrapPanel>
+              <Button x:Name="ClearHistory" Margin="0,0,8,6" IsEnabled="{Binding CanClearHistory}" Click="ClearPrivateData" Content="Clear completed history" />
+              <Button x:Name="ClearSearchHistory" Margin="0,0,8,6" Click="ClearPrivateData" Content="Clear recent searches" />
+              <Button x:Name="ClearBrowser" Margin="0,0,8,6" IsVisible="{Binding HasEmbeddedBrowser}" Click="ClearPrivateData" Content="Clear browser data" />
+              <Button x:Name="ClearLogs" Margin="0,0,8,6" IsVisible="{Binding HasLogs}" Click="ClearPrivateData" Content="Clear logs" />
+              <Button x:Name="LogsButton" Margin="0,0,8,6" IsVisible="{Binding HasLogs}" Click="OpenDiagnostics" Content="Open logs" />
+            </WrapPanel>
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="Torrent client" />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,0,10,0">
+              <TextBlock Text="{Binding ClientLabel}" ToolTip.Tip="{Binding ClientLabel}" TextTrimming="CharacterEllipsis"
+                         VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
+              <Button Grid.Column="1" Classes="link" IsVisible="{Binding CustomClient}" Content="Use system default" Click="DefaultClient" />
+              <Button Grid.Column="2" Content="Choose client…" Click="PickClient" />
+            </Grid>
+            <Border Classes="rule" />
+            <StackPanel x:Name="DesktopOptions" IsVisible="False" Spacing="6">
+              <TextBlock Classes="section" Text="Windows integration" />
+              <CheckBox x:Name="Startup" Content="Start Daunloader when I sign in" Click="ChangeStartup" />
+              <CheckBox Content="Show a tray icon" IsChecked="{Binding Tray, Mode=TwoWay}" />
+              <CheckBox Content="Minimize to the tray" IsChecked="{Binding MinimizeToTray, Mode=TwoWay}" />
+              <CheckBox Content="Close to the tray" IsChecked="{Binding CloseToTray, Mode=TwoWay}" />
+              <TextBlock Classes="muted" Text="To quit, right-click the tray icon and select Exit Daunloader." IsVisible="{Binding CloseToTray}" />
+              <CheckBox Content="Notify me when downloads finish or fail (uses the tray icon)" IsChecked="{Binding Notifications, Mode=TwoWay}" />
+              <CheckBox Content="Show download progress on the taskbar" IsChecked="{Binding TaskProgress, Mode=TwoWay}" />
+              <Border Classes="rule" />
+            </StackPanel>
+            <TextBlock Classes="section" Text="Updates" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" IsVisible="{Binding ManualPackageUpdates}"
+                       Text="Daunloader can download and verify updates. Install them using your Linux desktop." />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,10,0" IsVisible="{Binding !ManualPackageUpdates}">
+              <TextBlock Text="Automatically install updates at startup" VerticalAlignment="Center" TextWrapping="Wrap" />
+              <ComboBox x:Name="AutoInstall" Grid.Column="1" Width="230" IsEnabled="{Binding CanSetAutoInstall}"
+                        AutomationProperties.Name="Automatically install updates at startup" ItemsSource="{Binding AutoInstallOptions}"
+                        SelectedIndex="{Binding AutoInstallIndex, Mode=TwoWay}" />
+            </Grid>
+            <DockPanel>
+              <Button x:Name="ManualCheck" DockPanel.Dock="Right" Content="{Binding CheckLabel}" MinWidth="180" HorizontalContentAlignment="Center" Margin="0,0,10,0"
+                      IsEnabled="{Binding !IsChecking}" Click="CheckUpdates" />
+              <CheckBox x:Name="Prompts" Content="Prompt at startup when approval is needed"
+                        IsChecked="{Binding ShowUpdatePrompts, Mode=TwoWay}" />
+            </DockPanel>
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="Shortcuts" />
+            <TextBlock Classes="muted" Text="Ctrl+1  Dashboard     Ctrl+2  Downloads     Ctrl+,  Settings" />
+            <TextBlock Classes="muted" Text="Ctrl+K  Search     Ctrl+F  Filter downloads     Ctrl+L  Add links" />
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="Settings backup" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Content="Export settings…" Click="ExportSettings" />
+              <Button Content="Import settings…" Click="ImportSettings" />
+            </StackPanel>
+            <CheckBox x:Name="BackupLocal" Content="Include local folder, torrent client and sign-in setting in exports" />
+            <Border Classes="rule" />
+            <TextBlock Classes="section" Text="About" />
+            <StackPanel Spacing="7">
+              <DockPanel Margin="0,0,10,0">
+                <Button x:Name="UninstallButton" DockPanel.Dock="Right" Content="Uninstall" Classes="danger" Click="Uninstall"
+                        IsEnabled="{Binding !IsChecking}" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button x:Name="AppVersion" Classes="link" Padding="0,5" Content="{Binding AppVersionLabel}"
+                          Click="ShowChangelog" ToolTip.Tip="View changelog" />
+                  <TextBlock Text="  ·  GNU GPLv3  ·  By: Rustic" VerticalAlignment="Center" />
+                </StackPanel>
+              </DockPanel>
+              <TextBlock Classes="muted" Text="Rustic created Daunloader in 2026 as an open-source, modular download manager. Its name was inspired by the uploader “Dauphong.”" />
+            </StackPanel>
+          </StackPanel>
+        </Panel>
+      </ScrollViewer>
+    </Grid>
+    <Border Grid.Row="1" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}" Padding="16,0">
+      <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+        <TextBlock FontSize="14" Foreground="{DynamicResource StatusBrush}" Text="{Binding ActiveLabel}" />
+        <TextBlock Grid.Column="1" FontSize="14" Foreground="{DynamicResource StatusBrush}" Text="{Binding Speed}" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Daunloader.PluginContracts/Daunloader.PluginContracts.csproj" />
+    <ProjectReference Include="../../src/SiteVerification/Contracts/SiteVerification.Contracts.csproj" />
+    <PackageReference Include="HtmlAgilityPack" />
+    <EmbeddedResource Include="HtmlAgilityPack.LICENSE.txt" />
+  </ItemGroup>
+</Project>

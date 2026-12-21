@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Daunloader
+GenericName=Download Manager
+Comment=Queue files, resume downloads and unpack archives
+Exec=daunloader
+Icon=daunloader
+Terminal=false
+StartupWMClass=Daunloader
+Categories=Network;FileTransfer;
+Keywords=download;transfer;archive;

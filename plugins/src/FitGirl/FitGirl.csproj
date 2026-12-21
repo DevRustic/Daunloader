@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>1.9.4</Version>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../libraries/Web/Web.csproj" />
+    <ProjectReference Include="../SiteVerification/Contracts/SiteVerification.Contracts.csproj" />
+    <EmbeddedResource Include="Icon.png" LogicalName="Daunloader.Icon.png" />
+    <ProjectReference Include="../../../src/Daunloader.PluginContracts/Daunloader.PluginContracts.csproj" />
+    <PackageReference Include="BouncyCastle.Cryptography" GeneratePathProperty="true" />
+    <EmbeddedResource Include="$(PkgBouncyCastle_Cryptography)/LICENSE.md" LogicalName="BouncyCastle.LICENSE.md" />
+  </ItemGroup>
+</Project>

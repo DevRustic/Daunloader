@@ -1,0 +1,13 @@
+{
+  "id": "org.daunloader.example",
+  "publisher": "Daunloader contributors",
+  "version": "1.0.0",
+  "description": "Returns a small offline collection for plugin tests.",
+  "help": "This example runs in the plugin test suite. It needs no settings or network access.",
+  "changelog": [
+    { "version": "1.0.0", "changes": "Added the offline test collection." }
+  ],
+  "apiVersion": 1,
+  "entryAssembly": "Example.dll",
+  "dependencies": []
+}

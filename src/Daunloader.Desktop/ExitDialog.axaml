@@ -1,0 +1,14 @@
+<!-- Warns that quitting will interrupt active downloads. -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Daunloader.Desktop.ExitDialog" Title="Exit Daunloader?"
+        Width="410" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource SurfaceBrush}">
+  <StackPanel Margin="24" Spacing="16">
+    <TextBlock Classes="section" Text="Downloads are active" />
+    <TextBlock TextWrapping="Wrap" Text="Closing Daunloader will interrupt active downloads. Saved progress will be kept." />
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+      <Button x:Name="Stay" Content="Keep open" IsCancel="True" Click="KeepOpen" />
+      <Button x:Name="Leave" Content="Stop and exit" Click="StopAndExit" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -1,0 +1,37 @@
+<!-- Lists the available actions under each matching source listing. -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Daunloader.Desktop" xmlns:api="using:Daunloader.PluginContracts"
+        x:Class="Daunloader.Desktop.SourceDialog" x:DataType="local:SourceButton"
+        Title="{Binding Source.Info.Label}" Width="566" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SurfaceBrush}">
+  <StackPanel Margin="22,20" Spacing="12">
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <local:PluginIcon Png="{Binding Source.Icon}" Width="23" Height="23" />
+      <TextBlock Classes="section" Text="{Binding Source.Info.Label}" MaxWidth="410" TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+    <ScrollViewer MaxHeight="244" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Listings}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:SourceListing">
+            <StackPanel Margin="0,0,8,6" Spacing="7">
+              <Border Classes="rule" Margin="0,0,0,4" />
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Classes="muted" Text="{Binding Detail}" IsVisible="{Binding !!Detail}" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding Options}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="api:SourceOption">
+                    <Button Content="{Binding Label}" Click="Choose" Margin="0,4,8,4" ToolTip.Tip="{Binding Target}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <TextBlock x:Name="TorrentNotice" Classes="muted" TextWrapping="Wrap" FontSize="13" />
+    <Button x:Name="Dismiss" Content="Close" IsCancel="True" Click="DismissClick" HorizontalAlignment="Right" />
+  </StackPanel>
+</Window>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../examples/Demo/Demo.csproj" />
+    <ProjectReference Include="../../src/IGDB/IGDB.csproj" />
+    <ProjectReference Include="../../libraries/Web/Web.csproj" />
+    <ProjectReference Include="../../src/SiteVerification/SiteVerification.csproj" />
+    <ProjectReference Include="../../src/TPB/TPB.csproj" />
+    <ProjectReference Include="../../src/SteamRIP/SteamRIP.csproj" />
+    <ProjectReference Include="../../src/FitGirl/FitGirl.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
