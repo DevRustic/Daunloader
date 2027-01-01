@@ -19,7 +19,7 @@ internal static class Program
         {
             try
             {
-                new Daunloader.Infrastructure.RecoveryLog(Daunloader.Infrastructure.UserPaths.Current())
+                new Daunloader.Infrastructure.RecoveryLog(App.Profile)
                     .Record(Daunloader.Infrastructure.LogEvent.UnhandledError);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

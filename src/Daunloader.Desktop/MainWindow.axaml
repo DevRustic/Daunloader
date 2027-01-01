@@ -206,7 +206,7 @@
     <Grid Grid.Column="1" Margin="24,17,24,0" RowDefinitions="Auto,Auto,*">
       <TextBox x:Name="Search" Classes="search" IsVisible="{Binding SearchVisible}" Text="{Binding Query, Mode=TwoWay}"
                PlaceholderText="Search games or paste a link"
-               AutomationProperties.Name="Search games or paste a link" ToolTip.Tip="Game title, Steam App ID, provider ID, link, magnet or torrent path (Ctrl+K)">
+               AutomationProperties.Name="Search games or paste a link" AutomationProperties.HelpText="Game title, Steam App ID, provider ID, link, magnet or torrent path (Ctrl+K)">
         <TextBox.InnerLeftContent>
           <Path Margin="12,0,0,0" Width="19" Height="20" VerticalAlignment="Center" StrokeThickness="1.55"
                 Stroke="{DynamicResource MutedBrush}" Data="M14,8 A6.5,6.5 0 1 1 1,8 A6.5,6.5 0 1 1 14,8 M12,13 L18,19" />
@@ -260,6 +260,8 @@
                         <Path IsVisible="{Binding IsRecent}" Width="17" Height="17" Margin="0,0,12,0" VerticalAlignment="Center"
                               Stroke="{DynamicResource MutedBrush}" StrokeLineCap="Round" StrokeThickness="1.4"
                               Data="M1.5,8.5 A7,7 0 1 1 15.5,8.5 A7,7 0 1 1 1.5,8.5 M8.5,4.5 V8.5 L11.5,10.5" />
+                        <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding Label}" Margin="10,0,0,0"
+                                   IsVisible="{Binding !!Label}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                       </DockPanel>
                     </Button>
@@ -429,25 +431,32 @@
                 <TextBlock Classes="heading" VerticalAlignment="Center" Text="{Binding ResultsHeading}" TextTrimming="CharacterEllipsis" />
               </DockPanel>
               <Border Classes="rule" />
-              <StackPanel IsVisible="{Binding NoResults}" HorizontalAlignment="Center" Spacing="12" Margin="0,48">
-                <TextBlock Classes="section" HorizontalAlignment="Center" Text="No games found" />
-                <TextBlock Classes="muted" Text="Try another title or Steam App ID." />
-                <Button Classes="link" HorizontalAlignment="Center" Click="ViewPopular" Content="Browse popular games" />
+              <TextBlock Classes="muted" Text="{Binding IndexStatus}" IsVisible="{Binding !!IndexStatus}" TextWrapping="Wrap" />
+              <TextBlock Classes="muted" Text="{Binding LookupMessage}" IsVisible="{Binding !!LookupMessage}" TextWrapping="Wrap" />
+              <StackPanel IsVisible="{Binding OfferSourceSearch}" Spacing="8">
+                <TextBox x:Name="ManualTitle" IsVisible="{Binding NeedsTitle}" Text="{Binding ManualTitle, Mode=TwoWay}"
+                         MaxLength="160" PlaceholderText="Enter the game title" KeyDown="TitleKey"
+                         AutomationProperties.Name="Game title for this Steam App ID" />
+                <Button x:Name="SearchTitleButton" Click="SearchTitle" IsEnabled="{Binding CanSearchTitle}"
+                        AutomationProperties.Name="{Binding TitleAction}" HorizontalAlignment="Left">
+                  <TextBlock Text="{Binding TitleAction}" TextTrimming="CharacterEllipsis" />
+                </Button>
               </StackPanel>
+              <Button IsVisible="{Binding NeedsSourcePlugin}" Content="Find a download source in Plugins" Tag="Plugins" Click="Navigate" />
               <ItemsControl ItemsSource="{Binding Results}" IsVisible="{Binding ShowingGrid}" Margin="-8,0,-8,0"
                             ItemsPanel="{StaticResource GameGrid}" ItemTemplate="{StaticResource GameTile}" />
               <ItemsControl x:Name="ResultRows" ItemsSource="{Binding Results}" IsVisible="{Binding !ShowingGrid}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="local:GameCard">
                     <Button Classes="game" Click="OpenGame" AutomationProperties.Name="{Binding Game.Title}" Margin="0,0,0,6">
-                      <Grid ColumnDefinitions="69,*,Auto" ColumnSpacing="18">
-                        <local:GameCover Width="69" Height="92" Source="{Binding Artwork}" />
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <local:GameCover Width="69" Height="92" Margin="0,0,18,0" Source="{Binding Artwork}" IsVisible="{Binding !Compact}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                           <TextBlock Classes="section" Text="{Binding Game.Title}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Classes="muted" Text="{Binding Game.Genre}" />
+                          <TextBlock Classes="muted" Text="{Binding Game.Genre}" IsVisible="{Binding !!Game.Genre}" />
                           <TextBlock Classes="muted" FontSize="13" Text="{Binding Identifier}" />
                         </StackPanel>
-                        <TextBlock Grid.Column="2" Margin="0,0,12,0" Classes="muted" Text="{Binding Release}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Margin="0,0,12,0" Classes="muted" Text="{Binding Release}" VerticalAlignment="Center" IsVisible="{Binding !Compact}" />
                       </Grid>
                     </Button>
                   </DataTemplate>
@@ -458,13 +467,13 @@
               <ContentControl.ContentTemplate>
                 <DataTemplate x:DataType="local:GameCard">
                   <StackPanel Classes="gameDetails">
-                    <Grid ColumnDefinitions="210,*" ColumnSpacing="26">
-                      <local:GameCover Width="210" Height="280" Source="{Binding Artwork}" />
+                    <Grid ColumnDefinitions="Auto,*">
+                      <local:GameCover Width="210" Height="280" Margin="0,0,26,0" Source="{Binding Artwork}" IsVisible="{Binding !Compact}" />
                       <StackPanel Grid.Column="1" Spacing="13" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Game.Title}" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding Rating}" Foreground="{DynamicResource CompleteBrush}" IsVisible="{Binding !!Rating}" FontWeight="SemiBold" />
-                        <Border Classes="rule" />
-                        <Grid ColumnDefinitions="116,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+                        <Border Classes="rule" IsVisible="{Binding !Compact}" />
+                        <Grid ColumnDefinitions="116,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10" IsVisible="{Binding !Compact}">
                           <TextBlock Classes="muted" Text="Developer" />
                           <TextBlock Grid.Column="1" Text="{Binding Game.Developer}" TextWrapping="Wrap" />
                           <TextBlock Grid.Row="1" Classes="muted" Text="Genre" />
@@ -524,7 +533,7 @@
                 </ItemsControl>
                 <TextBlock Classes="muted" Text="{Binding SourceStatus}" TextWrapping="Wrap" IsVisible="{Binding !!SourceStatus}" />
               </StackPanel>
-              <StackPanel Spacing="8">
+              <StackPanel Spacing="8" IsVisible="{Binding HasDescription}">
                 <TextBlock Classes="section" Text="About the game" />
                 <TextBlock Text="{Binding SelectedGame.Game.Description}" TextWrapping="Wrap" LineHeight="24" />
               </StackPanel>
@@ -662,10 +671,37 @@
             <TextBlock Classes="muted" Text="{Binding PluginUpdateStatus}" IsVisible="{Binding !!PluginUpdateStatus}"
                        TextWrapping="Wrap" />
             <TextBlock Classes="muted" Text="No catalog plugins installed" IsVisible="{Binding NoPlugins}" />
+            <StackPanel.Resources>
+              <DataTemplate x:Key="CatalogProgress" x:DataType="local:CatalogSync">
+                <StackPanel Margin="37,7,0,2" Spacing="5">
+                  <DockPanel>
+                    <Button Classes="link" Content="{Binding ButtonLabel}" DockPanel.Dock="Right"
+                            Click="RefreshIndex" IsEnabled="{Binding !Busy}" AutomationProperties.Name="{Binding RefreshName}" />
+                    <WrapPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Count}" FontSize="13" Margin="0,0,16,0" />
+                      <TextBlock Classes="muted" Text="{Binding LastSync}" FontSize="13" />
+                    </WrapPanel>
+                  </DockPanel>
+                  <ProgressBar IsIndeterminate="{Binding Busy}" IsVisible="{Binding Busy}" Height="3"
+                               Background="{DynamicResource TrackBrush}" Foreground="{DynamicResource AccentBrush}" />
+                  <TextBlock Text="{Binding Error}" IsVisible="{Binding !!Error}" Foreground="{DynamicResource FailedBrush}"
+                             TextWrapping="Wrap" FontSize="13" />
+                </StackPanel>
+              </DataTemplate>
+              <DataTemplate x:Key="PluginProblem" x:DataType="local:PluginRow">
+                <DockPanel Margin="0,6,0,2" IsVisible="{Binding !!Problem}">
+                  <Button Classes="link" Content="Repair installation" Margin="10,0,0,0" DockPanel.Dock="Right"
+                          Click="InstallPlugin" IsVisible="{Binding CanRepair}" VerticalAlignment="Center"
+                          AutomationProperties.Name="{Binding Name, StringFormat='Repair installation of {0}'}" />
+                  <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" Foreground="{DynamicResource FailedBrush}"
+                             FontSize="13" VerticalAlignment="Center" />
+                </DockPanel>
+              </DataTemplate>
+            </StackPanel.Resources>
             <ItemsControl x:Name="InstalledProviders" ItemsSource="{Binding PluginRows}" IsVisible="{Binding !NoPlugins}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="local:PluginRow">
-                  <Grid ColumnDefinitions="*,84,126,Auto" ColumnSpacing="12" Margin="0,6">
+                  <Grid ColumnDefinitions="*,84,126,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" Margin="0,6">
                     <DockPanel>
                       <local:PluginIcon Png="{Binding Release.IconPng}" Width="25" Height="25" Margin="0,0,12,0" />
                       <StackPanel VerticalAlignment="Center" Spacing="3">
@@ -696,6 +732,10 @@
                                   IsChecked="{Binding Plugin.Enabled, Mode=OneWay}" IsEnabled="{Binding !Plugin.IsManual}"
                                   AutomationProperties.Name="{Binding Name}" Click="TogglePlugin"
                                   OnContent="{x:Null}" OffContent="{x:Null}" />
+                    <ContentControl Grid.Row="1" Grid.ColumnSpan="4" Content="{Binding}" ContentTemplate="{StaticResource PluginProblem}"
+                                    HorizontalContentAlignment="Stretch" IsVisible="{Binding !!Problem}" />
+                    <ContentControl Grid.Row="2" Grid.ColumnSpan="4" Content="{Binding Sync}" ContentTemplate="{StaticResource CatalogProgress}"
+                                    HorizontalContentAlignment="Stretch" IsVisible="{Binding HasSync}" />
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -704,7 +744,7 @@
               <ItemsControl ItemsSource="{Binding Dependencies}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="local:PluginRow">
-                    <Grid ColumnDefinitions="*,84,169" Margin="4" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="*,84,169" RowDefinitions="Auto,Auto" Margin="4" ColumnSpacing="12">
                       <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
                         <Button Classes="link help" Click="PluginInfo" AutomationProperties.Name="{Binding Name, StringFormat='Help for {0}'}" />
@@ -714,6 +754,8 @@
                               Content="{Binding Plugin.Version, StringFormat='v{0}'}" />
                       <Button Grid.Column="2" Classes="link" Content="{Binding Usage}" IsVisible="{Binding !Unused}" Click="DependencyUsers" />
                       <Button Grid.Column="2" Classes="link" Content="Remove" IsVisible="{Binding Unused}" Click="RemovePlugin" />
+                      <ContentControl Grid.Row="1" Grid.ColumnSpan="3" Content="{Binding}" ContentTemplate="{StaticResource PluginProblem}"
+                                      HorizontalContentAlignment="Stretch" IsVisible="{Binding !!Problem}" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -752,7 +794,7 @@
                       <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
                     </StackPanel>
                     <Button Grid.Column="1" Content="{Binding ActionLabel}" Click="InstallPlugin"
-                            VerticalAlignment="Center" IsVisible="{Binding CanInstall}" />
+                            VerticalAlignment="Center" IsVisible="{Binding ShowCatalogAction}" />
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -803,6 +845,8 @@
                                 AutomationProperties.Name="{Binding Plugin.Id, StringFormat='Remove local {0}'}" />
                       </StackPanel>
                       <TextBlock Classes="muted" Text="{Binding StatusNote}" IsVisible="{Binding !!StatusNote}" TextWrapping="Wrap" />
+                      <ContentControl Content="{Binding Sync}" ContentTemplate="{StaticResource CatalogProgress}"
+                                      HorizontalContentAlignment="Stretch" IsVisible="{Binding HasSync}" />
                     </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -886,6 +930,25 @@
                 <TextBlock Text="Sort search results by" Classes="muted" />
                 <ComboBox Width="180" AutomationProperties.Name="Default search order" ItemsSource="{Binding SearchOrderLabels}"
                           SelectedIndex="{Binding SearchOrderIndex, Mode=TwoWay}" />
+                <TextBlock Classes="muted" Text="Metadata priority · highest first" IsVisible="{Binding CanOrderMetadata}" />
+                <ItemsControl x:Name="MetadataOrder" ItemsSource="{Binding MetadataRows}" IsVisible="{Binding CanOrderMetadata}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:MetadataRow">
+                      <Grid Classes="sectionOption" ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,1">
+                        <Border Classes="grip" Width="30" Height="32" CornerRadius="4" Cursor="SizeAll" Focusable="True"
+                                AutomationProperties.Name="{Binding MoveLabel}" ToolTip.Tip="Drag to reorder or use the up and down keys"
+                                PointerPressed="BeginReorder" PointerMoved="DragSection" PointerReleased="DropSection"
+                                PointerCaptureLost="CancelReorder" KeyDown="ReorderKey">
+                          <Path Width="18" Height="16" Stroke="{DynamicResource MutedBrush}" StrokeThickness="2.2"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                                StrokeLineCap="Round" Data="M2,3 H16 M2,8 H16 M2,13 H16" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="muted" Text="{Binding IndexStatus}" IsVisible="{Binding !!IndexStatus}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <Border Classes="rule" />

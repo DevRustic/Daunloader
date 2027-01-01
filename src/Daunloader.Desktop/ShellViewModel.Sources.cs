@@ -112,7 +112,7 @@ public sealed partial class ShellViewModel
                 foreach (var info in entries.DistinctBy(s => s.Key))
                     rows.Add(new(source.Id, info, icon));
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { statuses[source.Id] = "Unavailable"; }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { startupErrors[source.Id] = "The plugin could not list its sources."; }
         }
         var saved = (preferences.SourceOrder ?? []).Distinct().Index().ToDictionary(p => p.Item, p => p.Index);
         SourceRows = rows.OrderBy(row => saved.GetValueOrDefault(row.Key, int.MaxValue))
@@ -141,13 +141,14 @@ public sealed partial class ShellViewModel
         Notify(nameof(SourceButtons), nameof(CheckingSources), nameof(SourceStatus));
     }
 
-    private async Task LoadSourcesAsync(Game game)
+    private async Task LoadSourcesAsync(GameCard card)
     {
+        var game = card.Game;
         var title = game.Title;
         if (!HasSources || string.IsNullOrWhiteSpace(title) || title.Length > 160 || IsAddress(title) || title.Any(char.IsControl)) return;
         var stores = (game.Stores ?? []).Where(s => s.Identifier is { Length: > 0 and <= 128 } && s.Name.Length <= 80)
             .Select(s => new StoreIdentity(s.Name, s.Identifier!)).Distinct().Take(32).ToArray();
-        var query = new GameQuery(title, games?.Id, game.AppId, game.ReleaseDate?.Year, stores);
+        var query = new GameQuery(title, card.ProviderId, card.ProviderId == null ? null : game.AppId, game.ReleaseDate?.Year, stores);
         var token = Begin(ref sourceRequest);
         CheckingSources = true;
         Notify(nameof(CheckingSources));

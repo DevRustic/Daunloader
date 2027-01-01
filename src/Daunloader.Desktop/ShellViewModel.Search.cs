@@ -1,12 +1,14 @@
 // Fetches suggestions and game details, remembers searches and ignores stale replies.
 using System.Globalization;
 using Daunloader.Core;
+using Daunloader.Infrastructure;
 using Daunloader.PluginContracts;
 
 namespace Daunloader.Desktop;
 
-public sealed record SearchChoice(string Title, uint? GameId = null)
+public sealed record SearchChoice(string Title, uint? GameId = null, string? ProviderId = null, string? Label = null)
 {
+    internal GameCard? Match { get; init; }
     public bool IsRecent => GameId == null;
     public string RemoveLabel => $"Remove {Title} from recent searches";
 }
@@ -17,7 +19,6 @@ public sealed partial class ShellViewModel
     private int recentOffset;
     public bool HasNewerSearches => recentOffset > 0;
     public bool HasOlderSearches { get; private set; }
-    private readonly SearchSession cache = new(TimeProvider.System);
     private CancellationTokenSource? suggestion, request, calendarRequest;
     private GameCard[] allReleases = [];
     public IReadOnlyList<SearchChoice> Suggestions { get; private set; } = [];
@@ -46,8 +47,10 @@ public sealed partial class ShellViewModel
         Notify(nameof(Suggestions), nameof(HasSuggestions), nameof(ShowingRecentSearches));
     }
 
-    private void SetSuggestions(IEnumerable<Game> rows) =>
-        SetChoices(rows.Take(7).Select(g => new SearchChoice(g.Title, g.AppId)).ToArray());
+    private void SetSuggestions(IEnumerable<GameCard> rows) =>
+        SetChoices(Combine(rows).Take(7).Select(g => new SearchChoice(g.Game.Title, g.Game.AppId, g.ProviderId,
+            metadata.Count > 1 ? g.Provider : null)
+        { Match = g }).ToArray());
 
     public void ShowRecentSearches()
     {
@@ -79,10 +82,10 @@ public sealed partial class ShellViewModel
         catch (Microsoft.Data.Sqlite.SqliteException) { Report("Could not read recent searches."); }
     }
 
-    private void RememberSearch(string text)
+    private void RememberSearch(string text, string? linkedTitle = null)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Length > 160 || text.Any(char.IsControl) || IsAddress(text)) return;
-        try { state.RememberSearch(text); }
+        try { state.RememberSearch(text, linkedTitle); }
         catch (Microsoft.Data.Sqlite.SqliteException)
         {
             Report("Could not save recent searches. Check free space.");
@@ -97,7 +100,7 @@ public sealed partial class ShellViewModel
             Report("Could not clear recent searches.");
             return;
         }
-        cache.Clear();
+        caches.Clear();
         DismissSuggestions();
         if (text != null && SearchVisible && !HasQuery) LoadSearchPage(recentOffset);
     }
@@ -107,7 +110,7 @@ public sealed partial class ShellViewModel
         ArgumentNullException.ThrowIfNull(choice);
         DismissSuggestions();
         SetQuery(choice.Title, suggest: false);
-        if (choice.GameId is uint id) await DetailsAsync(id, false, choice.Title);
+        if (choice.GameId is uint id) await DetailsAsync(id, false, choice.Title, owner: choice.ProviderId, selected: choice.Match);
         else await SubmitAsync();
     }
 
@@ -128,34 +131,39 @@ public sealed partial class ShellViewModel
     private bool IsId(string input)
     {
         if (input.All(char.IsAsciiDigit) || input.StartsWith("steam:", StringComparison.OrdinalIgnoreCase)) return true;
-        if (games != null) return input.StartsWith(games.IdPrefix + ":", StringComparison.OrdinalIgnoreCase);
+        if (metadata.Any(p => input.StartsWith(p.IdPrefix + ":", StringComparison.OrdinalIgnoreCase))) return true;
         var colon = input.IndexOf(':');
-        return colon > 0 && input[(colon + 1)..].Trim().All(char.IsAsciiDigit);
+        return colon > 0 && input[..colon].All(char.IsAsciiLetterOrDigit) && input[(colon + 1)..] is { Length: > 0 } suffix
+            && suffix.All(char.IsAsciiDigit);
     }
-
-    private GameCard Card(Game game, bool showDate = false) =>
-        new(game, ProviderName(games!), games!.CoverUrl(game.CoverId), showDate);
 
     private async Task SuggestAsync()
     {
         var input = Query?.Trim();
-        if (!SearchVisible || games == null || input is not { Length: >= 3 and <= 160 }
+        if (!SearchVisible || metadata.Count == 0 || input is not { Length: >= 3 and <= 160 }
             || "https://".StartsWith(input, StringComparison.OrdinalIgnoreCase)
             || "http://".StartsWith(input, StringComparison.OrdinalIgnoreCase)
             || "magnet:".StartsWith(input, StringComparison.OrdinalIgnoreCase)
             || IsAddress(input) || IsId(input) || input.Any(char.IsControl)) return;
-        var exact = cache.Recall(input, true);
-        SetSuggestions(exact ?? cache.Match(input));
-        if (exact != null) return;
+        var complete = true;
+        var immediate = new List<GameCard>();
+        foreach (var provider in metadata)
+        {
+            var cache = CacheFor(provider);
+            var exact = cache.Recall(input, true);
+            complete &= exact != null;
+            immediate.AddRange((exact ?? cache.Match(input)).Select(g => Card(provider, g)));
+        }
+        SetSuggestions(immediate);
+        if (complete) return;
         var token = Begin(ref suggestion);
         try
         {
             await Task.Delay(400, token);
             token.ThrowIfCancellationRequested();
-            var rows = await games.SearchAsync(input, true, token);
+            var replies = await Task.WhenAll(metadata.Select(p => LookupAsync(p, input, true, token)));
             if (token.IsCancellationRequested) return;
-            cache.Remember(input, true, rows);
-            SetSuggestions(rows);
+            SetSuggestions(replies.SelectMany(r => r.Cards));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -165,20 +173,21 @@ public sealed partial class ShellViewModel
 
     private async Task LoadPopularAsync()
     {
-        if (games == null) return;
+        var current = games;
+        if (current == null) return;
         var token = providerLifetime!.Token;
         PopularMessage = "Loading popular games…";
         Notify(nameof(PopularMessage));
         try
         {
-            var rows = await games.PopularAsync(token);
-            if (token.IsCancellationRequested) return;
-            PopularGames = rows.Take(100).Select(g => Card(g)).ToArray();
+            var rows = await current.PopularAsync(token);
+            if (token.IsCancellationRequested || games != current) return;
+            PopularGames = rows.Take(100).Select(g => Card(current, g)).ToArray();
             PopularMessage = PopularGames.Count == 0 ? "No popular games available." : null;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            if (token.IsCancellationRequested) return;
+            if (token.IsCancellationRequested || games != current) return;
             PopularMessage = ProviderError(ex);
         }
         Notify(nameof(PreviewGames), nameof(PopularGames), nameof(PopularMessage));
@@ -199,7 +208,7 @@ public sealed partial class ShellViewModel
             if (token.IsCancellationRequested) return;
             allReleases = rows.Where(g => g.ReleaseDate >= start && g.ReleaseDate < start.AddDays(7)).DistinctBy(g => g.AppId)
                 .OrderBy(g => g.ReleaseDate).ThenByDescending(g => g.Popularity).ThenBy(g => g.Title, StringComparer.OrdinalIgnoreCase)
-                .Select(g => Card(g, true)).ToArray();
+                .Select(g => Card(games, g, true)).ToArray();
             WeekGames = allReleases.OrderByDescending(g => g.Game.Popularity).Take(7).OrderBy(g => g.Game.ReleaseDate).ToArray();
             CalendarMessage = WeekGames.Count == 0 ? "No releases this week." : null;
         }
@@ -227,72 +236,118 @@ public sealed partial class ShellViewModel
         if (!SearchVisible || string.IsNullOrWhiteSpace(input)) return;
         if (IsAddress(input)) { Report("No request was sent. Check the link or path."); return; }
         if (input.Length > 160 || input.Any(char.IsControl)) { Report("Enter a title up to 160 characters."); return; }
-        if (games == null)
-        {
-            Report("Install and configure a game provider in Plugins to search for games.");
-            return;
-        }
         if (IsId(input))
         {
             var steam = input.All(char.IsAsciiDigit) || input.StartsWith("steam:", StringComparison.OrdinalIgnoreCase);
-            if (!uint.TryParse(input[(input.IndexOf(':') + 1)..].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+            if (!uint.TryParse(input[(input.IndexOf(':') + 1)..].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id == 0)
             {
-                Report($"Enter a numeric {ProviderName(games)} or Steam ID.");
+                Report("Enter a positive numeric game ID.");
                 return;
             }
             await DetailsAsync(id, steam, input, fromId: true);
             return;
         }
+
         var token = Begin(ref request);
-        Report($"Searching {ProviderName(games)}…");
+        if (metadata.Count != 0)
+        {
+            Report("Searching game catalogs…");
+            if (HasSources)
+            {
+                ShowList($"Results for “{input}”", [], search: true);
+                OfferTitle(input, null, []);
+            }
+        }
+        var replies = await Task.WhenAll(metadata.Select(p => LookupAsync(p, input, false, token)));
+        if (token.IsCancellationRequested) return;
+        Report(null);
+        var matches = Combine(replies.SelectMany(r => r.Cards))
+            .OrderByDescending(card => card.Game.Title.Equals(input, StringComparison.OrdinalIgnoreCase)).Take(100).ToArray();
+        if (matches.Length != 0) RememberSearch(input);
+        ShowList($"Results for “{input}”", matches, search: true);
+        OfferTitle(input, null, replies);
+    }
+
+    private async Task<Lookup> DetailsForAsync(IGameProvider provider, uint id, bool steam, CancellationToken token)
+    {
         try
         {
-            var rows = cache.Recall(input, false) ?? await games.SearchAsync(input, false, token);
-            if (token.IsCancellationRequested) return;
-            cache.Remember(input, false, rows);
-            Report(null);
-            if (rows.Count > 0) RememberSearch(input);
-            ShowList($"Results for “{input}”", rows.Select(item => Card(item)).ToArray(), search: true);
+            var row = await provider.DetailsAsync(id, steam, token);
+            return new(row == null ? [] : [Card(provider, row)]);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            if (token.IsCancellationRequested) return;
-            Report(ProviderError(ex));
+            return new([], $"{ProviderName(provider)}: {ProviderError(ex)}");
         }
     }
 
-    private async Task DetailsAsync(uint id, bool steam, string? searchText = null, bool fromId = false)
+    private async Task DetailsAsync(uint id, bool steam, string? searchText = null, bool fromId = false,
+        string? owner = null, GameCard? selected = null)
     {
-        if (games == null) return;
         DismissSuggestions();
         var token = Begin(ref request);
         Report("Loading game…");
-        try
+        var candidates = owner != null ? metadata.Where(p => p.Id == owner)
+            : !fromId ? metadata.Take(1)
+            : steam ? metadata.Where(p => p is not IndexedGames || p.IdPrefix.Equals("steam", StringComparison.OrdinalIgnoreCase))
+            : metadata.Where(p => searchText!.StartsWith(p.IdPrefix + ":", StringComparison.OrdinalIgnoreCase));
+        var calls = candidates.Select(p => DetailsForAsync(p, id, steam, token)).ToList();
+        if (selected != null)
+            foreach (var (provider, linkedId) in selected.Linked.Distinct())
+                if (provider != owner && metadata.FirstOrDefault(p => p.Id == provider) is { } linked)
+                    calls.Add(DetailsForAsync(linked, linkedId, false, token));
+        var replies = await Task.WhenAll(calls);
+        if (token.IsCancellationRequested) return;
+        Report(null);
+        var found = replies.SelectMany(r => r.Cards).ToArray();
+        if (found.Length == 0)
         {
-            var game = await games.DetailsAsync(id, steam, token);
-            if (token.IsCancellationRequested) return;
-            Report(null);
-            if (game == null) { ShowList("No matching ID", []); return; }
-            if (searchText != null)
+            if (fromId)
             {
-                RememberSearch(searchText.Trim());
-                if (fromId && sources.Count > 0)
-                {
-                    ShowList($"Results for “{searchText}”", [Card(game)]);
-                    return;
-                }
-                ResultsHeading = null;
-                Results = [];
-                searchMatches = null;
+                ShowList($"Results for “{searchText}”", []);
+                if (steam) OfferTitle(null, id, replies);
+                else SetLookupMessage(replies, "No match for this ID. Try searching by title.");
+                return;
             }
-            ClearSources();
-            SelectedGame = Card(game);
-            NotifyDiscovery();
-            _ = LoadSourcesAsync(game);
+            var title = selected?.Game.Title ?? searchText;
+            if (title != null)
+            {
+                ShowList($"Results for “{title}”", []);
+                OfferTitle(title, null, replies);
+            }
+            return;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        var card = Combine(found)[0];
+        if (selected?.Game.Stores is { Count: > 0 } stores)
+            card = card with
+            {
+                Game = card.Game with
+                {
+                    Stores = (card.Game.Stores ?? []).Concat(stores)
+                .DistinctBy(link => (link.Name, link.Identifier)).ToArray()
+                }
+            };
+        if (searchText != null)
         {
-            if (!token.IsCancellationRequested) Report(ProviderError(ex));
+            RememberSearch(searchText.Trim());
+            if (fromId && HasSources)
+            {
+                ShowList($"Results for “{searchText}”", [card]);
+                return;
+            }
+            ResultsHeading = null;
+            Results = [];
+            searchMatches = null;
+            ResetTitleSearch();
         }
+        SelectGame(card);
+    }
+
+    private void SelectGame(GameCard card)
+    {
+        ClearSources();
+        SelectedGame = card;
+        NotifyDiscovery();
+        _ = LoadSourcesAsync(card);
     }
 }

@@ -16,6 +16,11 @@ public sealed class PluginRow(InstalledPlugin plugin, PluginRelease? release, st
     public string? Status { get; private set; } = status;
     public bool Configurable { get; private set; } = configurable;
     public string? LocalPath { get; internal set; }
+    public string? Problem { get; internal set; }
+    public CatalogRow? Repair { get; internal set; }
+    public bool CanRepair => Repair != null;
+    public CatalogSync? Sync { get; internal set; }
+    public bool HasSync => Sync != null;
     public bool IsFolder { get; internal set; }
     public string LocalKind => Release?.Source ?? "Local";
     public string LocalAction => Plugin.Enabled ? "Disable" : "Enable";
@@ -31,17 +36,22 @@ public sealed class PluginRow(InstalledPlugin plugin, PluginRelease? release, st
         Release = row.Release;
         Status = row.Status;
         Configurable = row.Configurable;
+        Problem = row.Problem;
+        Repair = row.Repair;
+        Sync = row.Sync;
         LocalPath = row.LocalPath;
         IsFolder = row.IsFolder;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
     }
 }
 
-public sealed record CatalogRow(PluginRelease Release, InstalledPlugin? Installed)
+public sealed record CatalogRow(PluginRelease Release, InstalledPlugin? Installed, bool Repair = false)
 {
     public bool CanInstall => Installed is null || (!Installed.IsManual &&
-        Version.TryParse(Installed.Version, out var existing) && Version.Parse(Release.Version) > existing);
-    public string ActionLabel => Installed is null ? "Install" : "Update";
+        Version.TryParse(Installed.Version, out var existing) && (Version.Parse(Release.Version) > existing ||
+            Repair && Version.Parse(Release.Version) == existing));
+    public string ActionLabel => Repair ? "Repair" : Installed is null ? "Install" : "Update";
+    public bool ShowCatalogAction => CanInstall && !Repair;
     public string Description => Release.Description ?? "No description provided.";
     public string Details => $"{Release.Publisher}   ·   v{Release.Version}   ·   API {Release.ApiVersion}";
 }
@@ -60,7 +70,7 @@ public sealed partial class ShellViewModel : INotifyPropertyChanged, IDisposable
 
     public ShellViewModel(IStateStore state, IPreferencesStore settings, SignedChannel? channel = null,
         UserPaths? paths = null, IAppUpdates? updates = null, bool enableTransfers = false, IGameProvider? provider = null,
-        IReadOnlyList<IDownloadSource>? sources = null)
+        IReadOnlyList<IDownloadSource>? sources = null, IReadOnlyList<IGameProvider>? additionalProviders = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(settings);
@@ -77,7 +87,7 @@ public sealed partial class ShellViewModel : INotifyPropertyChanged, IDisposable
         }
 
         preferences = settings.Read();
-        injected = provider;
+        injected = provider == null ? additionalProviders ?? [] : [provider, .. additionalProviders ?? []];
         injectedSources = sources ?? [];
         providerSettings = paths == null ? null : new ProviderSettings(paths);
         scheduler = enableTransfers ? new DownloadScheduler(state, preferences.MaxTransfers, resolve: ResolveFileAsync, log: Log) : null;
@@ -271,8 +281,12 @@ public sealed partial class ShellViewModel : INotifyPropertyChanged, IDisposable
         {
             try
             {
-                Catalog = channel.Catalog(out var newer).Select(p => new CatalogRow(p,
-                    Plugins.FirstOrDefault(local => local.Id == p.Id))).ToArray();
+                CheckInstallations();
+                Catalog = channel.Catalog(out var newer).Select(p =>
+                {
+                    var installed = Plugins.FirstOrDefault(local => local.Id == p.Id);
+                    return new CatalogRow(p, installed, installed?.Version == p.Version && installations.GetValueOrDefault(p.Id).Problem != null);
+                }).ToArray();
                 CatalogStatus = newer switch
                 {
                     0 => HasCatalog ? null : "No plugins are available.",
@@ -287,7 +301,7 @@ public sealed partial class ShellViewModel : INotifyPropertyChanged, IDisposable
         }
 
         rowsByPlugin = null;
-        PluginUpdates = Catalog.Where(row => row.Installed != null && row.CanInstall).ToArray();
+        PluginUpdates = Catalog.Where(row => row.Installed != null && !row.Repair && row.CanInstall).ToArray();
         PluginUpdateStatus = null;
         Notify(nameof(PluginRows), nameof(LocalRows), nameof(Dependencies), nameof(HasDependencies), nameof(ProviderCatalog), nameof(Catalog), nameof(CatalogStatus), nameof(HasCatalog),
             nameof(PluginUpdates), nameof(PluginUpdateAvailable), nameof(PluginUpdateStatus));
@@ -382,6 +396,7 @@ public sealed partial class ShellViewModel : INotifyPropertyChanged, IDisposable
 
         var layoutChanged = next.DashboardOrder != preferences.DashboardOrder;
         var sourcesChanged = next.SourceOrder != preferences.SourceOrder;
+        var metadataChanged = next.MetadataOrder != preferences.MetadataOrder;
         preferences = next;
         try
         {
@@ -414,6 +429,7 @@ public sealed partial class ShellViewModel : INotifyPropertyChanged, IDisposable
         }
 
         if (sourcesChanged) LoadSourceOrder();
+        if (metadataChanged) OrderMetadata();
         Notify(nameof(ShowRecent), nameof(NoSections), nameof(SearchOrderIndex), nameof(SourceLimitIndex));
         Notify(nameof(ShowPopular), nameof(ShowCalendar), nameof(PopularVisible), nameof(CalendarVisible));
         Notify(nameof(Preferences), nameof(ShowUpdatePrompts), nameof(AutoInstallIndex), nameof(ShowActivity), nameof(ThemeIndex), nameof(AccentIndex), nameof(CustomAccent), nameof(DownloadDirectory), nameof(TransferIndex), nameof(Feedback));

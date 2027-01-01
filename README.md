@@ -14,6 +14,7 @@ Daunloader is an open-source download manager for Windows and Linux. Queue files
 Choose the Windows x64 installer, Linux x64 AppImage or Debian/Ubuntu amd64 package from the [latest app release](../../releases/latest).
 
 - **Download a file** by pasting a direct link into the search bar and pressing **Enter**. Check the destination and select **Download**.
+- **Search by title** with any enabled download source. Press **Ctrl+K**, type a name, press **Enter** and choose **Search sources**. Game metadata is optional.
 - **Group a split archive** with **Add links** (**Ctrl+L**). Paste one link per line and give the package a name. You can add a space and a SHA-256 checksum after each link. Select **Download**.
 - **Track each part** by expanding the package in **Downloads** (**Ctrl+2**). Once all parts finish, open the package menu and choose **Extract to…**.
 
@@ -34,8 +35,9 @@ Plugins are optional. They can add game search and download sources. In **Plugin
 | Plugin | Version | Description |
 | --- | --- | --- |
 | FitGirl Repacks | 1.9.4 | Review available mirrors, archive parts and optional game files. |
-| IGDB | 1.5.2 | Find games, release dates, ratings and cover art on IGDB, with links to PC stores. |
+| IGDB | 1.5.3 | Find games, release dates, ratings and cover art on IGDB, with links to PC stores. |
 | Site Verification | 1.4.2 | Clears site verification pages automatically and shares the session with supported sources. |
+| Steam | 1.0.0 | Look up games by title or Steam App ID, including games missing from other catalogs. |
 | SteamRIP | 1.8.3 | Find game listings and compare available file hosts. |
 | The Pirate Bay | 1.4.0 | Find torrent listings from the uploaders you choose. |
 <!-- published-plugins:end -->

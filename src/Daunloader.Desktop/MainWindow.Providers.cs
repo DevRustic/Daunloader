@@ -139,6 +139,11 @@ public sealed partial class MainWindow
         }
     }
 
+    private void RefreshIndex(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: CatalogSync sync }) sync.Refresh();
+    }
+
     private async void ConfigurePlugin(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: PluginRow row }) return;

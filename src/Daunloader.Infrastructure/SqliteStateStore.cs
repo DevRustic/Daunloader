@@ -131,6 +131,8 @@ public sealed partial class SqliteStateStore : IStateStore, IDeveloperModeStore
         }
 
         InitializeLocalPlugins(command);
+        command.CommandText = "CREATE TABLE IF NOT EXISTS search_titles (query TEXT PRIMARY KEY, title TEXT NOT NULL)";
+        command.ExecuteNonQuery();
         command.CommandText = "SELECT id, source FROM jobs WHERE source IS NOT NULL AND source NOT LIKE 'protected:%'";
         List<(string Id, string Source)> legacy = [];
         using (var reader = command.ExecuteReader())
@@ -147,7 +149,7 @@ public sealed partial class SqliteStateStore : IStateStore, IDeveloperModeStore
         Query("SELECT query FROM recent_searches ORDER BY rowid LIMIT $count OFFSET $offset",
             row => row.GetString(0), ("$count", count), ("$offset", offset));
 
-    public void RememberSearch(string title)
+    public void RememberSearch(string title, string? linkedTitle = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         using var connection = Open();
@@ -159,11 +161,23 @@ public sealed partial class SqliteStateStore : IStateStore, IDeveloperModeStore
             INSERT INTO recent_searches(rowid, query)
             SELECT COALESCE(MIN(rowid), 1) - 1, $title FROM recent_searches
             """, ("$title", title));
+        if (linkedTitle != null)
+            Run(connection, transaction, "INSERT OR REPLACE INTO search_titles(query,title) VALUES($query,$title)",
+                ("$query", title), ("$title", linkedTitle));
         transaction.Commit();
     }
 
-    public void ForgetSearch(string? title) =>
-        Execute("DELETE FROM recent_searches WHERE $title IS NULL OR query=$title", ("$title", title));
+    public void ForgetSearch(string? title)
+    {
+        using var db = Open();
+        using var transaction = db.BeginTransaction();
+        Run(db, transaction, "DELETE FROM recent_searches WHERE $title IS NULL OR query=$title", ("$title", title));
+        Run(db, transaction, "DELETE FROM search_titles WHERE $title IS NULL OR query=$title COLLATE NOCASE", ("$title", title));
+        transaction.Commit();
+    }
+
+    public string? RecallTitle(string query) =>
+        Query("SELECT title FROM search_titles WHERE query=$query", row => row.GetString(0), ("$query", query)).SingleOrDefault();
 
     public void Save(DownloadJob job)
     {

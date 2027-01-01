@@ -36,7 +36,7 @@ public sealed partial class CatalogInstaller
     }
 
     private PluginRelease? DependencyRelease(InstalledPlugin plugin) =>
-        plugin.IsManual ? ApprovedLocal(plugin)?.Release : InstalledRelease(plugin);
+        plugin.IsManual ? ApprovedLocal(plugin)?.Release : CheckInstallation(plugin).Release;
 
     private void CheckLocalConsumers(PluginRelease[] plan, IReadOnlyList<InstalledPlugin> rows)
     {

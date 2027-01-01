@@ -1,16 +1,77 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Daunloader.Core;
 using Daunloader.Infrastructure;
+using Daunloader.PluginContracts;
 
 namespace Daunloader.Desktop.Tests;
 
 public sealed partial class ShellTests
 {
+    [AvaloniaFact]
+    public void EveryThemeStylesCodeOnlyWindowsAndPluginCredentials()
+    {
+        var model = CreateModel();
+        var window = new MainWindow(model);
+        window.Show();
+        foreach (var theme in Enum.GetValues<BaseTheme>())
+        {
+            model.ThemeIndex = (int)theme;
+            foreach (var page in Enum.GetValues<Page>())
+            {
+                model.Navigate(page);
+                window.UpdateLayout();
+                CheckPanels(window);
+            }
+            var fixture = new Configuration { Settings = [new("key", "Steam Web API key", SettingKind.Secret, Maximum: 32)] };
+            var dialog = new ProviderDialog(fixture, "Steam", new ProviderSettings(Paths));
+            window.ApplyDialogTheme(dialog);
+            dialog.Show(window);
+            var secret = Assert.Single(dialog.GetVisualDescendants().OfType<TextBox>(), box => box.PasswordChar != default);
+            secret.Focus();
+            dialog.KeyTextInput("offline-fixture");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(secret.IsFocused);
+            Assert.Same(window.Background, dialog.Background);
+            Assert.Same(window.Resources["TextBrush"], dialog.Foreground);
+            var border = secret.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_BorderElement");
+            Assert.Same(window.Resources["InputBrush"], border.Background);
+            CheckPanels(dialog);
+            foreach (var key in new[] { "ButtonBackground", "TextControlBackgroundFocused", "ComboBoxDropDownBackground",
+                "ComboBoxItemBackgroundPointerOver", "MenuFlyoutPresenterBackground", "ToolTipBackground", "ExpanderHeaderBackgroundPointerOver" })
+                Assert.Same(window.Resources[key], dialog.Resources[key]);
+            SaveArchiveFrame(dialog, "plugin-settings-" + theme);
+            Press(dialog, PhysicalKey.Escape);
+            Assert.False(dialog.IsVisible);
+        }
+        window.Close();
+
+        static void CheckPanels(Window root)
+        {
+            foreach (var control in root.GetVisualDescendants().OfType<Control>())
+            {
+                if (!control.IsEffectivelyVisible || control.Bounds is not { Width: >= 30, Height: >= 16 }) continue;
+                var background = control switch
+                {
+                    Border b => b.Background,
+                    ContentPresenter c => c.Background,
+                    TemplatedControl t => t.Background,
+                    Panel p => p.Background,
+                    _ => null
+                };
+                Assert.False(background is ISolidColorBrush { Color: { A: 255, R: < 12, G: < 12, B: < 12 } },
+                    $"Black panel in {root.Title}: {control.GetType().Name} {control.Name}");
+            }
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(BaseTheme.PastelPink, "Pastel Pink", "#FFF0F5")]
     [InlineData(BaseTheme.PowderBlue, "Powder Blue", "#EBF5FF")]
@@ -82,12 +143,11 @@ public sealed partial class ShellTests
         picker.SelectedIndex = (int)BaseTheme.PastelPink;
         Assert.Equal((int)Accent.ThemeDefault, model.AccentIndex);
         Assert.Equal(Color.Parse("#FFF0F5"), Assert.IsAssignableFrom<ISolidColorBrush>(window.Background).Color);
-        Assert.Contains("tinted", window.Classes);
+        Assert.Same(window.Resources["InputBrush"], window.Resources["ButtonBackground"]);
         picker.SelectedIndex = (int)BaseTheme.Light;
-        Assert.DoesNotContain("tinted", window.Classes);
         Assert.Equal((int)Accent.Rose, model.AccentIndex);
         Assert.Equal(Color.Parse("#FAFBFD"), Assert.IsAssignableFrom<ISolidColorBrush>(window.Background).Color);
-        Assert.False(window.Resources.ContainsKey("ButtonBackground"));
+        Assert.Equal(Color.Parse("#FFFFFF"), Assert.IsAssignableFrom<ISolidColorBrush>(window.Resources["ButtonBackground"]).Color);
         window.Close();
     }
 }

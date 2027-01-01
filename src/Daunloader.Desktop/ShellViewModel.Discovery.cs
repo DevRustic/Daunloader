@@ -6,6 +6,10 @@ namespace Daunloader.Desktop;
 
 public sealed record GameCard(Game Game, string Provider, Uri? Artwork, bool ShowDate = false)
 {
+    public string? ProviderId { get; init; }
+    internal IReadOnlyList<(string Provider, uint Id)> Linked { get; init; } = [];
+    internal string? RatingProvider { get; init; }
+    public bool Compact { get; init; }
     public bool HasPage => Game.PageUrl is { IsAbsoluteUri: true, Scheme: "https", IsDefaultPort: true, UserInfo.Length: 0 };
     public bool HasStores => Game.Stores is { Count: > 0 };
     public string Id => Game.AppId.ToString(CultureInfo.InvariantCulture);
@@ -15,7 +19,7 @@ public sealed record GameCard(Game Game, string Provider, Uri? Artwork, bool Sho
     public bool IsToday => Game.ReleaseDate == DateOnly.FromDateTime(DateTime.Today);
     public string CalendarTip => $"{Game.Title} · {Release}";
     public string ShortDate => $"{Game.ReleaseDate:MMM d}{(Game.Estimated ? " · est." : "")}";
-    public string? Rating => Game.PositivePercent is int score ? $"{score}/100 on {Provider}" : null;
+    public string? Rating => Game.PositivePercent is int score ? $"{score}/100 on {RatingProvider ?? Provider}" : null;
     public string IdLabel => $"{Provider} ID";
     public string Identifier => $"{IdLabel}  {Id}";
 }
@@ -103,6 +107,7 @@ public sealed partial class ShellViewModel
     public bool ShowQueue => Downloads && !Browsing;
     public bool ShowingResults => ResultsHeading != null && SelectedGame == null;
     public bool ShowingGame => SelectedGame != null;
+    public bool HasDescription => !string.IsNullOrWhiteSpace(SelectedGame?.Game.Description);
     public bool ShowingGrid { get; private set; }
     public string BackLabel => SelectedGame != null && ResultsHeading != null ? "Back to list"
         : Downloads ? "Back to downloads" : "Back to dashboard";
@@ -143,6 +148,7 @@ public sealed partial class ShellViewModel
 
     private void ShowList(string heading, IReadOnlyList<GameCard> results, bool grid = false, bool search = false)
     {
+        ResetTitleSearch();
         ClearSources();
         SelectedGame = null;
         ResultsHeading = heading;
@@ -155,7 +161,7 @@ public sealed partial class ShellViewModel
     public void OpenGame(GameCard game)
     {
         ArgumentNullException.ThrowIfNull(game);
-        _ = DetailsAsync(game.Game.AppId, false);
+        _ = DetailsAsync(game.Game.AppId, false, owner: game.ProviderId, selected: game);
     }
 
     public void GoBack()
@@ -174,6 +180,7 @@ public sealed partial class ShellViewModel
 
     private void CloseDiscovery()
     {
+        ResetTitleSearch();
         Cancel(ref request);
         ClearSources();
         DismissSuggestions();
@@ -185,6 +192,6 @@ public sealed partial class ShellViewModel
     }
 
     private void NotifyDiscovery() => Notify(nameof(CanSort), nameof(Browsing), nameof(ShowHome), nameof(ShowQueue), nameof(ShowingResults),
-        nameof(ShowingGame), nameof(CatalogCaption),
+        nameof(ShowingGame), nameof(HasDescription), nameof(CatalogCaption),
         nameof(ShowingGrid), nameof(BackLabel), nameof(SelectedGame), nameof(ResultsHeading), nameof(Results), nameof(NoResults));
 }

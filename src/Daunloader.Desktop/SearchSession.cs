@@ -16,7 +16,7 @@ public sealed class SearchSession(TimeProvider clock)
         Expire();
         recent.RemoveAll(e => e.Suggestions == suggestions && e.Query.Equals(query, StringComparison.OrdinalIgnoreCase));
         var games = rows.Take(suggestions ? 7 : 50).Select(g => new Game(g.AppId, g.Title, "", g.Genre, "", "",
-            g.ReleaseDate, g.Estimated, CoverId: g.CoverId)).ToArray();
+            g.ReleaseDate, g.Estimated, CoverId: g.CoverId, Stores: g.Stores?.Take(32).ToArray())).ToArray();
         recent.Add(new(query, suggestions, games, clock.GetUtcNow()));
         while (recent.Count > 32 || recent.Sum(e => e.Games.Count) > 256) recent.RemoveAt(0);
     }

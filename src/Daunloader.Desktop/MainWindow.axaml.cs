@@ -114,7 +114,6 @@ public sealed partial class MainWindow : Window
 
         appearance = next;
         var palette = ThemePalette.For(theme);
-        Classes.Set("tinted", palette != null);
         var dark = palette?.Dark ?? theme is not (BaseTheme.Light or BaseTheme.Ivory);
         foreach (var key in paletteBrushes.Keys)
         {
@@ -125,12 +124,17 @@ public sealed partial class MainWindow : Window
         RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         ApplyPalette();
         var resources = Application.Current!.Resources;
+        IBrush FromTheme(string key) => (IBrush)this.FindResource(RequestedThemeVariant, key)!;
+        void InstallBrushes(IBrush main, IBrush selectedItem)
+        {
+            paletteBrushes = ThemePalette.Brushes(palette, FromTheme, main, selectedItem);
+            foreach (var (key, brush) in paletteBrushes) Resources[key] = brush;
+        }
         var accent = selected == Accent.ThemeDefault ? Accent.Teal : selected;
         var prefix = $"{(dark ? BaseTheme.Dark : BaseTheme.Light)}{accent}";
         if (palette == null && !model.CustomAccent)
         {
-            Resources["AccentBrush"] = resources[prefix];
-            Resources["SelectionBrush"] = resources[prefix + "Selection"];
+            InstallBrushes((IBrush)resources[prefix]!, (IBrush)resources[prefix + "Selection"]!);
             return;
         }
 
@@ -154,15 +158,7 @@ public sealed partial class MainWindow : Window
 
         var highlight = new SolidColorBrush(color);
         var selection = new SolidColorBrush(Blend(surface, color, 0.18));
-        paletteBrushes = palette?.Brushes(highlight, selection) ?? new()
-        {
-            ["AccentBrush"] = highlight,
-            ["SelectionBrush"] = selection
-        };
-        foreach (var (key, brush) in paletteBrushes)
-        {
-            Resources[key] = brush;
-        }
+        InstallBrushes(highlight, selection);
     }
 
     private Task<T> ShowThemedAsync<T>(Window dialog)
@@ -171,17 +167,13 @@ public sealed partial class MainWindow : Window
         return dialog.ShowDialog<T>(this);
     }
 
-    private void ApplyDialogTheme(Window dialog)
+    internal void ApplyDialogTheme(Window dialog)
     {
         dialog.RequestedThemeVariant = RequestedThemeVariant;
-        dialog.Classes.Set("tinted", Classes.Contains("tinted"));
         foreach (var (key, brush) in paletteBrushes)
         {
             dialog.Resources[key] = brush;
         }
-
-        foreach (var key in new[] { "SurfaceBrush", "SideBrush", "InputBrush", "HoverBrush", "TrackBrush", "AccentBrush", "SelectionBrush" })
-            dialog.Resources[key] = this.FindResource(RequestedThemeVariant, key);
     }
 
     private void ApplyPalette()

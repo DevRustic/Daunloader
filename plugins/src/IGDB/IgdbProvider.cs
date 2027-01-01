@@ -111,7 +111,8 @@ public sealed class IgdbProvider : IGameProvider, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
         if (query.Length > 160 || query.Any(char.IsControl)) return [];
         var safe = query.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
-        var projection = suggestions ? "fields name; limit 7;" : $"fields {Fields},genres.name; limit 50;";
+        const string stores = "external_games.uid,external_games.url,external_games.external_game_source.name";
+        var projection = suggestions ? $"fields name,{stores}; limit 7;" : $"fields {Fields},genres.name,{stores}; limit 50;";
         var rows = await RequestAsync("games", $"search \"{safe}\"; {projection}", cancellationToken, suggestions).ConfigureAwait(false);
         return rows.Select(ToGame).ToArray();
     }

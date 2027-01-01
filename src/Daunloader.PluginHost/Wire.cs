@@ -11,7 +11,7 @@ internal sealed record PackageData(string Id, string Assembly, Dictionary<string
 internal enum SourceFeatures { None = 0, ImportListing = 1, FileList = 2, Workflow = 4, GameSearch = 8 }
 
 internal sealed record Description(string Id, string Kind, PluginSetting[] Settings, string? Prefix = null,
-    SourceFeatures Features = SourceFeatures.None)
+    SourceFeatures Features = SourceFeatures.None, GameIndexInfo? Index = null)
 {
     internal static Description ForSource(IDownloadSource source)
     {

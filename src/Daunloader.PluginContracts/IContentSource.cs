@@ -3,7 +3,7 @@ namespace Daunloader.PluginContracts;
 
 public static class PluginApi
 {
-    public const int Version = 8;
+    public const int Version = 9;
     public static bool Supports(int version) => version is >= 1 and <= Version;
 }
 

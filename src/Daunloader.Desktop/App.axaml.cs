@@ -11,13 +11,15 @@ namespace Daunloader.Desktop;
 
 public sealed partial class App : Application
 {
+    // Choose storage from the build itself, even when the review feed is offline or unregistered.
+    internal static UserPaths Profile => UserPaths.Current(WindowsUpdates.IsReviewBuild);
     internal bool UninstallOnExit { get; private set; }
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     internal static ShellViewModel CreateModel()
     {
-        var paths = UserPaths.Current();
+        var paths = Profile;
         var state = new SqliteStateStore(paths);
         var channel = WindowsUpdates.OpenTestChannel();
         var preferences = new JsonPreferences(paths);

@@ -58,7 +58,8 @@ public sealed partial class ShellTests
         public void SaveJobs(IReadOnlyList<DownloadJob> jobs, IReadOnlyCollection<string>? removeIds = null) => throw new NotSupportedException();
         public void SaveOrder(IReadOnlyList<string> ids) => throw new NotSupportedException();
         public void Save(InstalledPlugin plugin) => throw new NotSupportedException();
-        public void RememberSearch(string title) => throw new NotSupportedException();
+        public void RememberSearch(string title, string? linkedTitle = null) => throw new NotSupportedException();
+        public string? RecallTitle(string query) => null;
         public void ForgetSearch(string? title) => throw new NotSupportedException();
         public void RemovePlugin(string id) => throw new NotSupportedException();
         public void DisableManualPlugins() => throw new NotSupportedException();

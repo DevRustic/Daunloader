@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.1.1
+
+Local review builds now keep their own settings, queue, plugins and credentials. The first launch starts with a clean review profile. Your existing files and production profile stay in place.
+
+- See why a plugin failed verification and choose Repair installation to restore it from the signed catalog. Other plugins can still install and update.
+- Track how many titles Steam has indexed, see the last successful sync and choose Refresh now to check for changes.
+- Steam catalog refreshes remove delisted titles and keep searches current while syncing.
+- Plugin setup windows, menus, text fields and control states follow the selected theme.
+
+## 1.1.0
+
+Search by title even without a metadata plugin. Enter a game name, press Enter and choose Search sources. A slow catalog or a missing game no longer blocks that choice.
+
+The optional Steam plugin adds local title and App ID lookup. Save your Steam Web API key in Plugins to start the first sync. Daunloader checks for changes daily.
+
+Set metadata priority in Settings. Games with the same store ID share a result. If a Steam App ID has no match, you can enter a title yourself. Removing that recent search also forgets the title.
+
 ## 1.0.0
 
 Daunloader is now available for Windows x64 and Linux x64. Choose the Windows installer, an AppImage or a Debian/Ubuntu package.

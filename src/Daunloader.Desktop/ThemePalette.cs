@@ -24,7 +24,8 @@ internal sealed record ThemePalette(string Surface, string Side, string Input, s
     public static ThemePalette? For(BaseTheme theme) => Palettes.GetValueOrDefault(theme);
 
     // Window-local overrides include Fluent control resources so popups and inputs follow the palette.
-    public Dictionary<string, IBrush> Brushes(IBrush accent, IBrush selection)
+    public static Dictionary<string, IBrush> Brushes(ThemePalette? palette, Func<string, IBrush> fallback,
+        IBrush accent, IBrush selection)
     {
         var values = new Dictionary<string, IBrush>();
         void Set(IBrush brush, params string[] keys)
@@ -35,23 +36,36 @@ internal sealed record ThemePalette(string Surface, string Side, string Input, s
             }
         }
 
-        Set(Brush.Parse(Surface), "SurfaceBrush", "ComboBoxDropDownBackground", "MenuFlyoutPresenterBackground",
-            "FlyoutPresenterBackground", "ToolTipBackground");
-        Set(Brush.Parse(Side), "SideBrush", "ButtonBackground", "ButtonBackgroundDisabled");
-        Set(Brush.Parse(Input), "InputBrush", "TextControlBackground", "TextControlBackgroundFocused",
-            "ComboBoxBackground", "ComboBoxBackgroundFocused", "NumericUpDownBackground");
-        Set(Brush.Parse(Hover), "HoverBrush", "ButtonBackgroundPointerOver", "ComboBoxBackgroundPointerOver",
-            "TextControlBackgroundPointerOver", "ComboBoxItemBackgroundPointerOver", "MenuFlyoutItemBackgroundPointerOver");
-        Set(Brush.Parse(Track), "TrackBrush", "ButtonBackgroundPressed", "ComboBoxBackgroundPressed");
-        Set(Brush.Parse(Text), "TextBrush", "ButtonForeground", "ButtonForegroundPointerOver", "ButtonForegroundPressed",
-            "TextControlForeground", "TextControlForegroundFocused", "ComboBoxForeground", "ComboBoxItemForeground",
-            "ToolTipForeground", "MenuFlyoutItemForeground");
-        Set(Brush.Parse(Muted), "MutedBrush", "StatusBrush", "TextControlPlaceholderForeground", "ComboBoxDropDownGlyphForeground");
-        Set(Brush.Parse(Line), "LineBrush", "ButtonBorderBrush", "TextControlBorderBrush", "ComboBoxBorderBrush",
-            "ComboBoxDropDownBorderBrush", "MenuFlyoutPresenterBorderBrush");
+        IBrush Color(string key, string? value) => value == null ? fallback(key) : Brush.Parse(value);
+        Set(Color("SurfaceBrush", palette?.Surface), "SurfaceBrush", "ComboBoxDropDownBackground", "MenuFlyoutPresenterBackground",
+            "FlyoutPresenterBackground", "ToolTipBackground", "ExpanderContentBackground", "ComboBoxItemBackground");
+        Set(Color("SideBrush", palette?.Side), "SideBrush", "ButtonBackgroundDisabled", "ComboBoxBackgroundDisabled",
+            "TextControlBackgroundDisabled");
+        Set(Color("InputBrush", palette?.Input), "InputBrush", "ButtonBackground", "TextControlBackground",
+            "TextControlBackgroundFocused", "ComboBoxBackground", "ComboBoxBackgroundUnfocused", "NumericUpDownBackground",
+            "ExpanderHeaderBackground", "CheckBoxCheckBackgroundFillUnchecked");
+        Set(Color("HoverBrush", palette?.Hover), "HoverBrush", "ButtonBackgroundPointerOver", "ComboBoxBackgroundPointerOver",
+            "TextControlBackgroundPointerOver", "ComboBoxItemBackgroundPointerOver", "MenuFlyoutItemBackgroundPointerOver",
+            "ExpanderHeaderBackgroundPointerOver", "ScrollBarBackgroundPointerOver", "CheckBoxCheckBackgroundFillUncheckedPointerOver");
+        Set(Color("TrackBrush", palette?.Track), "TrackBrush", "ButtonBackgroundPressed", "ComboBoxBackgroundPressed",
+            "ComboBoxItemBackgroundPressed", "MenuFlyoutItemBackgroundPressed", "ExpanderHeaderBackgroundPressed");
+        Set(Color("TextBrush", palette?.Text), "TextBrush", "ButtonForeground", "ButtonForegroundPointerOver", "ButtonForegroundPressed",
+            "TextControlForeground", "TextControlForegroundFocused", "TextControlForegroundPointerOver",
+            "ComboBoxForeground", "ComboBoxForegroundFocused", "ComboBoxItemForeground", "ComboBoxItemForegroundSelected",
+            "ComboBoxItemForegroundPointerOver", "ComboBoxItemForegroundSelectedPointerOver", "ComboBoxItemForegroundPressed",
+            "ToolTipForeground", "MenuFlyoutItemForeground", "MenuFlyoutItemForegroundPressed", "MenuFlyoutItemForegroundPointerOver",
+            "ExpanderHeaderForeground", "ExpanderHeaderForegroundPointerOver", "ExpanderHeaderForegroundPressed",
+            "CheckBoxForegroundUnchecked", "CheckBoxForegroundChecked", "ToggleSwitchContentForeground");
+        Set(Color("MutedBrush", palette?.Muted), "MutedBrush", "StatusBrush", "TextControlPlaceholderForeground",
+            "TextControlPlaceholderForegroundFocused", "TextControlPlaceholderForegroundPointerOver", "ComboBoxDropDownGlyphForeground",
+            "ButtonForegroundDisabled", "TextControlForegroundDisabled", "ComboBoxForegroundDisabled");
+        Set(Color("LineBrush", palette?.Line), "LineBrush", "ButtonBorderBrush", "TextControlBorderBrush", "ComboBoxBorderBrush",
+            "ComboBoxDropDownBorderBrush", "MenuFlyoutPresenterBorderBrush", "FlyoutPresenterBorderBrush", "ToolTipBorderBrush",
+            "ExpanderHeaderBorderBrush", "ExpanderContentBorderBrush");
         Set(accent, "AccentBrush", "ButtonBorderBrushPointerOver", "TextControlBorderBrushFocused",
             "ComboBoxBorderBrushPointerOver", "SystemControlHighlightAccentBrush", "CheckBoxCheckBackgroundFillChecked");
-        Set(selection, "SelectionBrush", "ComboBoxItemBackgroundSelected", "ComboBoxItemBackgroundSelectedPointerOver");
+        Set(selection, "SelectionBrush", "ComboBoxItemBackgroundSelected", "ComboBoxItemBackgroundSelectedPointerOver",
+            "ComboBoxItemBackgroundSelectedPressed");
         return values;
     }
 }

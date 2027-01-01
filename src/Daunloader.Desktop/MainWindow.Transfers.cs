@@ -121,7 +121,7 @@ public sealed partial class MainWindow
 
         ISiteView? browser = null;
 #if WINDOWS_WEBVIEW
-        if (this.TryGetPlatformHandle()?.HandleDescriptor == "HWND") browser = new WindowsSiteView(UserPaths.Current().Cache);
+        if (this.TryGetPlatformHandle()?.HandleDescriptor == "HWND") browser = new WindowsSiteView(App.Profile.Cache);
 #endif
         var dialog = new VerificationDialog(files, browser, OpenBrowser, model.RunBrowserDownloadAsync,
             () => model.AvailableBrowserSlots, model.CanOpenSite, model.Log);

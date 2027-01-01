@@ -15,7 +15,7 @@ public sealed class ProviderSettings(UserPaths paths)
     // Underscores cannot occur in a catalog ID. Keep unsigned settings and credentials disjoint.
     internal bool Local { get; init; }
     private string StorageId(string id) => Local ? "_local." + id : id;
-    private string Target(IProviderPlugin provider, PluginSetting field) => $"Daunloader/{StorageId(provider.Id)}/{field.Key}";
+    private string Target(IProviderPlugin provider, PluginSetting field) => $"{paths.CredentialScope}/{StorageId(provider.Id)}/{field.Key}";
     private string FileName(IProviderPlugin provider) => Path.Combine(paths.Plugins, StorageId(provider.Id) + ".settings.json");
     private string FieldsFile(string id) => Path.Combine(paths.Plugins, StorageId(id) + ".fields.json");
     public bool CanPersist(string id) => OperatingSystem.IsWindows() ||
@@ -77,7 +77,7 @@ public sealed class ProviderSettings(UserPaths paths)
         if (string.IsNullOrWhiteSpace(id) || !id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_'))
             throw new InvalidDataException();
         EnsureCanForget(id);
-        string prefix = $"Daunloader/{StorageId(id)}/";
+        string prefix = $"{paths.CredentialScope}/{StorageId(id)}/";
         var path = FieldsFile(id);
         if (OperatingSystem.IsWindows()) ClearCredentials(prefix);
         else

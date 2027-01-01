@@ -1,0 +1,18 @@
+{
+  "id": "org.daunloader.steam",
+  "publisher": "Daunloader",
+  "version": "1.0.0",
+  "description": "Look up games by title or Steam App ID, including games missing from other catalogs.",
+  "help": "Enter your personal Steam Web API key in Configure. Test the key and save to start indexing. The first sync can take a few minutes.\n\nPress Ctrl+K and enter a title, a number or steam:123. Titles and App IDs are searched locally and refreshed daily.",
+  "changelog": [
+    { "version": "1.0.0", "changes": "Adds local title search, App ID lookup and Steam store links." }
+  ],
+  "apiVersion": 9,
+  "access": {
+    "gameMetadata": true,
+    "credentials": true,
+    "domains": ["api.steampowered.com", "store.steampowered.com"]
+  },
+  "entryAssembly": "Steam.dll",
+  "dependencies": []
+}

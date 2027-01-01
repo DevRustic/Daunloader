@@ -4,6 +4,7 @@
 param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [Parameter(ParameterSetName='Review', Mandatory)][Security.Cryptography.ECDsa]$TestSigner,
+    [Parameter(ParameterSetName='Review')][string[]]$ReviewProjects,
     [Parameter(ParameterSetName='Release', Mandatory)][string]$PublicKey
 )
 $ErrorActionPreference = 'Stop'
@@ -21,6 +22,10 @@ if ($TestSigner -and (Test-Path -LiteralPath $index)) {
     }
 }
 $providers = @(Get-Content "$PSScriptRoot/catalog.json" -Raw | ConvertFrom-Json)
+if ($ReviewProjects) {
+    $providers = @($providers | Where-Object { $_.project -cin $ReviewProjects })
+    if ($providers.Count -ne $ReviewProjects.Count) { throw 'Unknown or duplicate review project.' }
+}
 $seen = [Collections.Generic.HashSet[string]]::new()
 $changed = $prior.Count -ne $providers.Count
 $catalog = foreach ($provider in $providers) {
@@ -29,7 +34,7 @@ $catalog = foreach ($provider in $providers) {
     $project = Join-Path $PSScriptRoot "../../plugins/src/$name"
     $manifest = Get-Content "$project/manifest.json" -Raw | ConvertFrom-Json
     if ($manifest.id -cnotmatch '^[a-z0-9_-]+(\.[a-z0-9_-]+)+$' -or !$seen.Add($manifest.id) -or
-        $manifest.entryAssembly -cne "$name.dll" -or $manifest.apiVersion -notin 1, 2, 3, 4, 5, 6, 7, 8 -or
+        $manifest.entryAssembly -cne "$name.dll" -or $manifest.apiVersion -notin 1, 2, 3, 4, 5, 6, 7, 8, 9 -or
         $manifest.version -notmatch '^\d+\.\d+\.\d+$') {
         throw "Check the $name manifest."
     }

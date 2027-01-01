@@ -13,7 +13,7 @@ public sealed partial class CatalogInstaller(SignedChannel? channel, UserPaths p
     private const int Limit = PluginPackage.Limit;
     public RecoveryLog? Log { get; init; }
 
-    public void Install(PluginRelease release, bool approved)
+    public void Install(PluginRelease release, bool approved, bool repair = false)
     {
         ArgumentNullException.ThrowIfNull(release);
         if (!approved)
@@ -23,21 +23,23 @@ public sealed partial class CatalogInstaller(SignedChannel? channel, UserPaths p
 
         var prior = state.Plugins().FirstOrDefault(p => p.Id == release.Id);
         var bytes = Channel.ReadPlugin(release);
-        if (prior != null && (prior.IsManual || Version.Parse(prior.Version) >= Version.Parse(release.Version)))
+        if (prior != null && !CanReplace(prior, release, repair))
         {
             throw new InvalidOperationException("Cannot replace this plugin with the selected version.");
         }
 
         _ = Inspect(bytes, release, out _);
-        if (release.Access != null && Plan([release]).Length != 1)
+        if (release.Access != null && Plan([release], repair).Length != 1)
             throw new InvalidDataException("Install the required services first.");
         Directory.CreateDirectory(paths.Plugins);
+        var proof = Channel.Proof(release);
         var temporary = Path.Combine(paths.Plugins, Path.GetRandomFileName());
         try
         {
             File.WriteAllBytes(temporary, bytes);
             File.Move(temporary, ArchivePath(release), overwrite: true);
-            File.WriteAllBytes(ProofPath(release.Id, release.Version), Channel.Proof(release));
+            File.WriteAllBytes(temporary, proof);
+            File.Move(temporary, ProofPath(release.Id, release.Version), overwrite: true);
             state.Save(new InstalledPlugin(release.Id, release.Version, prior?.Enabled ?? true, false));
         }
         finally
@@ -67,15 +69,47 @@ public sealed partial class CatalogInstaller(SignedChannel? channel, UserPaths p
         return new PluginLoader(policy, state).ReadAsync(package, cancellationToken: cancellationToken);
     }
 
-    public PluginRelease[] Plan(IReadOnlyList<PluginRelease> requested)
+    private bool CanReplace(InstalledPlugin previous, PluginRelease next, bool repair)
+    {
+        if (previous.IsManual) return false;
+        var difference = Version.Parse(next.Version).CompareTo(Version.Parse(previous.Version));
+        return difference > 0 || difference == 0 && repair && CheckInstallation(previous).Problem != null;
+    }
+
+    // Quarantine invalid receipts and their consumers without changing the saved inventory.
+    internal PluginRelease[] VerifiedInventory(IReadOnlyList<InstalledPlugin> rows)
+    {
+        var missing = new HashSet<string>();
+        var verified = new List<PluginRelease>();
+        foreach (var row in rows.Where(p => !p.IsManual))
+        {
+            var (release, problem) = CheckInstallation(row);
+            if (release is { } present && problem == null) verified.Add(present);
+            else missing.Add(row.Id);
+        }
+        if (missing.Count == 0) return [.. verified];
+        int count;
+        do
+        {
+            count = missing.Count;
+            foreach (var plugin in verified)
+                if (plugin.Access?.Requires.Any(n => !n.Optional && missing.Contains(n.Id)) == true)
+                    missing.Add(plugin.Id);
+        } while (missing.Count > count);
+        return verified.Where(p => !missing.Contains(p.Id)).ToArray();
+    }
+
+    public PluginRelease[] Plan(IReadOnlyList<PluginRelease> requested, bool repair = false)
     {
         var rows = state.Plugins();
-        var installed = rows.Select(InstalledRelease).OfType<PluginRelease>().ToArray();
+        var installed = VerifiedInventory(rows);
         var plan = PluginGraph.Plan(installed, Channel.Catalog(), requested);
         CheckLocalConsumers(plan, rows);
         foreach (var item in plan)
         {
-            if (rows.Any(p => p.Id == item.Id && (p.IsManual || Version.Parse(p.Version) >= Version.Parse(item.Version))))
+            // A dependency pulled in to replace a damaged installation of the same version does not need a separate repair request.
+            var replacing = repair || requested.All(r => r.Id != item.Id);
+            if (rows.Any(p => p.Id == item.Id && !CanReplace(p, item, replacing)))
                 throw new InvalidDataException($"Cannot replace {item.DisplayName}.");
         }
         return plan;
@@ -90,7 +124,7 @@ public sealed partial class CatalogInstaller(SignedChannel? channel, UserPaths p
         if (rows.Where(p => p.Id != plugin.Id && (!p.IsManual || p.Enabled)).Select(DependencyRelease).OfType<PluginRelease>()
             .Any(p => PluginGraph.Needs(p, plugin.Id)))
             throw new InvalidOperationException("Another plugin requires this dependency.");
-        var release = InstalledRelease(plugin);
+        var release = CheckInstallation(plugin).Release;
         settings.Remove(plugin.Id);
         if (release != null)
         {
@@ -103,6 +137,36 @@ public sealed partial class CatalogInstaller(SignedChannel? channel, UserPaths p
 
     private string ProofPath(string id, string version) => Path.Combine(paths.Plugins,
         Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id + ":" + version))) + ".receipt");
+
+    // Never infer trust from a catalog entry with the same ID. Only a verified receipt grants permissions.
+    internal (PluginRelease? Release, string? Problem) CheckInstallation(InstalledPlugin plugin)
+    {
+        if (plugin.IsManual) return (null, null);
+        if (channel == null) return (null, "No signed channel is connected.");
+        PluginRelease? release;
+        try { release = InstalledRelease(plugin); }
+        catch (InvalidDataException)
+        {
+            return (null, "This channel can't verify the receipt. It may be damaged or signed by another channel.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return (null, "Can't read the installation receipt. Check file permissions.");
+        }
+        if (release == null) return (null, "The installation receipt is missing.");
+        try
+        {
+            using var file = File.OpenRead(ArchivePath(release));
+            if (file.Length > Limit || Convert.ToHexString(SHA256.HashData(file)) != release.Sha256)
+                return (release, "The plugin package no longer matches its signed checksum.");
+            return (release, null);
+        }
+        catch (FileNotFoundException) { return (release, "The installed plugin package is missing."); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return (release, "Can't read the plugin package. Check file permissions.");
+        }
+    }
 
     public PluginRelease? InstalledRelease(InstalledPlugin plugin)
     {

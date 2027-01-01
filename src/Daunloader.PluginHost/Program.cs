@@ -32,6 +32,7 @@ internal static class Program
             if (instance is IServiceConsumer consumer) consumer.Connect(broker);
             var info = instance switch
             {
+                IGameIndexProvider catalog => new Description(catalog.Id, "index", [.. catalog.Settings], Index: catalog.Index),
                 IGameProvider game => new Description(game.Id, "games", [.. game.Settings], game.IdPrefix),
                 IPluginService service => new Description(service.Id, "service", [.. service.Settings]),
                 IDownloadSource source => Description.ForSource(source),
@@ -97,6 +98,9 @@ internal static class Program
                 provider.Configure(call.Get<Dictionary<string, string>>());
                 return (provider as IDownloadSource)?.Sources;
             case "test": await provider.TestAsync(token).ConfigureAwait(false); return null;
+            case "index":
+                return await ((IGameIndexProvider)provider)
+                .ReadPageAsync(args[0].GetInt64(), args[1].GetUInt32(), token).ConfigureAwait(false);
             case "search":
             case "details":
             case "week":

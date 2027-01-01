@@ -105,8 +105,8 @@ public sealed partial class ShellTests : IDisposable
         Assert.False(offline.PopularVisible || offline.CalendarVisible);
         offline.Query = "game";
         await offline.SubmitAsync();
-        Assert.Contains("Plugins", offline.Feedback);
-        Assert.False(offline.Browsing);
+        Assert.True(offline.NeedsSourcePlugin);
+        Assert.True(offline.ShowingResults);
         window.Close();
     }
 

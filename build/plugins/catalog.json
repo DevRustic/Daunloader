@@ -1,5 +1,6 @@
 [
   { "project": "IGDB", "name": "IGDB" },
+  { "project": "Steam", "name": "Steam" },
   { "project": "TPB", "name": "The Pirate Bay" },
   { "project": "SiteVerification", "name": "Site Verification" },
   { "project": "SteamRIP", "name": "SteamRIP" },

@@ -77,8 +77,12 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
-    <Style Selector="Window">
+    <Style Selector=":is(TopLevel)">
+      <Setter Property="TransparencyBackgroundFallback" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+    <Style Selector=":is(Window)">
       <Setter Property="Icon" Value="avares://Daunloader/Assets/Daunloader.ico" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
       <Setter Property="FontSize" Value="15" />
     </Style>
@@ -98,19 +102,19 @@
       <Setter Property="Height" Value="1" />
       <Setter Property="Background" Value="{DynamicResource LineBrush}" />
     </Style>
-    <Style Selector="Window.tinted Button.nav, Window.tinted Button.link, Window.tinted Button.game">
+    <Style Selector="Button.nav, Button.link, Button.game">
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="Window.tinted TextBox">
+    <Style Selector="TextBox">
       <Setter Property="PlaceholderForeground" Value="{DynamicResource MutedBrush}" />
     </Style>
-    <Style Selector="Window.tinted TextBox /template/ TextBlock#PART_Placeholder">
+    <Style Selector="TextBox /template/ TextBlock#PART_Placeholder">
       <Setter Property="Opacity" Value="1" />
     </Style>
-    <Style Selector="Window.tinted ScrollBar">
+    <Style Selector="ScrollBar">
       <Setter Property="Background" Value="{DynamicResource InputBrush}" />
     </Style>
-    <Style Selector="Window.tinted ScrollBar /template/ Thumb">
+    <Style Selector="ScrollBar /template/ Thumb">
       <Setter Property="Background" Value="{DynamicResource LineBrush}" />
     </Style>
     <Style Selector="Button.nav">

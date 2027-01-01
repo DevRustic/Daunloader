@@ -59,7 +59,7 @@ internal static class NetworkBroker
         }
         foreach (var (key, values) in call.Headers)
         {
-            if (key.ToUpperInvariant() is "ACCEPT" or "AUTHORIZATION" or "CLIENT-ID" or "HX-REQUEST" or "REFERER" or "USER-AGENT" or "ORIGIN" or "COOKIE")
+            if (key.ToUpperInvariant() is "ACCEPT" or "AUTHORIZATION" or "CLIENT-ID" or "X-WEBAPI-KEY" or "HX-REQUEST" or "REFERER" or "USER-AGENT" or "ORIGIN" or "COOKIE")
                 request.Headers.Add(key, values);
         }
         if (!request.Headers.Contains("Cookie") && HostBrowser.CookieHeader(url) is { } cookie)

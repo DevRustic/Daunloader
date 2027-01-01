@@ -99,7 +99,10 @@ public sealed partial class SignedChannel
 
     internal PluginRelease VerifyProof(byte[] bytes, string id, string version)
     {
-        var receipt = JsonSerializer.Deserialize<Receipt>(bytes) ?? throw new InvalidDataException();
+        Receipt? receipt;
+        try { receipt = JsonSerializer.Deserialize<Receipt>(bytes); }
+        catch (JsonException ex) { throw new InvalidDataException("Unreadable installation receipt.", ex); }
+        if (receipt?.Data == null || receipt.Signature == null) throw new InvalidDataException("Incomplete installation receipt.");
         return Validate(receipt).SingleOrDefault(r => r.Id == id && r.Version == version)
             ?? throw new InvalidDataException("Receipt does not match the installed plugin.");
     }

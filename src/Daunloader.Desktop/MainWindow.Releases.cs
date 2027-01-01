@@ -265,12 +265,9 @@ public sealed partial class MainWindow
 
     private async void InstallPlugin(object? sender, RoutedEventArgs e)
     {
-        if (model.IsChecking || sender is not Button { DataContext: CatalogRow { CanInstall: true } row })
-        {
-            return;
-        }
-
-        await ReviewPluginsAsync([row], row.ActionLabel);
+        if (model.IsChecking || sender is not Button button) return;
+        var row = button.DataContext is PluginRow plugin ? plugin.Repair : button.DataContext as CatalogRow;
+        if (row is { CanInstall: true }) await ReviewPluginsAsync([row], row.ActionLabel);
     }
 
     private async void UpdateAllPlugins(object? sender, RoutedEventArgs e)
@@ -285,7 +282,7 @@ public sealed partial class MainWindow
         if (plan.Length == 0) return;
         var details = string.Join("\n\n", plan.Select(row =>
         {
-            var previous = row.Installed == null ? "" : $"v{row.Installed.Version} → ";
+            var previous = row.Installed == null || row.Repair ? "" : $"v{row.Installed.Version} → ";
             var type = row.Release.Access?.Service == true ? " · Shared dependency" : "";
             return $"{row.Release.DisplayName}   {previous}v{row.Release.Version}{type}\n{PluginGraph.Permissions(row.Release)}\n{row.Release.Notes}";
         }));

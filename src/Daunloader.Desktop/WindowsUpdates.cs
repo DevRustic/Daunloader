@@ -68,6 +68,10 @@ internal sealed class WindowsUpdates(IAppChannel feed) : IAppUpdates
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
 
+    private static readonly string? ReviewKey = typeof(App).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .SingleOrDefault(a => a.Key == "Daunloader.TestChannelKey")?.Value;
+    internal static bool IsReviewBuild => !string.IsNullOrEmpty(ReviewKey);
+
     public static SignedChannel? OpenTestChannel()
     {
         if (!OperatingSystem.IsWindows() || Uninstaller == null ||
@@ -76,9 +80,7 @@ internal sealed class WindowsUpdates(IAppChannel feed) : IAppUpdates
             return null;
         }
 
-        var key = typeof(App).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .SingleOrDefault(a => a.Key == "Daunloader.TestChannelKey")?.Value;
-        return string.IsNullOrEmpty(key) ? null : new SignedChannel(path, Convert.FromBase64String(key));
+        return string.IsNullOrEmpty(ReviewKey) ? null : new SignedChannel(path, Convert.FromBase64String(ReviewKey));
     }
 
     private static readonly HttpClient ReleaseClient = new(new HttpClientHandler { UseCookies = false });
@@ -114,7 +116,7 @@ internal sealed class WindowsUpdates(IAppChannel feed) : IAppUpdates
         {
             var package = LinuxUpdates.Detect(Environment.GetEnvironmentVariable("APPIMAGE"), Environment.ProcessPath);
             return package == null ? null : new LinuxUpdates(
-                new GitHubAppChannel(ReleaseClient, repository, publicKey, package.Value), UserPaths.Current());
+                new GitHubAppChannel(ReleaseClient, repository, publicKey, package.Value), App.Profile);
         }
         return new WindowsUpdates(new GitHubAppChannel(ReleaseClient, repository, publicKey));
     }

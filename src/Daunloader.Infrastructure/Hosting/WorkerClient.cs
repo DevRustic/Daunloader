@@ -37,13 +37,25 @@ internal sealed class WorkerClient : IDisposable
             if (Info.Kind is not ("source" or "package") && Info.Features != SourceFeatures.None ||
                 Info.Kind != "package" && Info.Features.HasFlag(SourceFeatures.FileList))
                 throw new InvalidDataException("Inconsistent source capabilities.");
+            if (Info.Kind == "index" && (apiVersion < 9 || Info.Index is not
+                {
+                    Store.Length: > 0 and <= 80,
+                    Prefix.Length: > 0 and <= 32, StoreBase:
+                    {
+                        IsAbsoluteUri: true, Scheme: "https", IsDefaultPort: true,
+                        UserInfo.Length: 0, Query.Length: 0, Fragment.Length: 0
+                    }
+                } index ||
+                !index.Prefix.All(char.IsAsciiLetterOrDigit) || !index.StoreBase.AbsolutePath.EndsWith('/') ||
+                !Allows(index.StoreBase)))
+                throw new InvalidDataException("Invalid catalog descriptor or API version.");
             if (apiVersion < 6 && Info.Features.HasFlag(SourceFeatures.FileList) ||
                 apiVersion < 7 && (Info.Features & (SourceFeatures.Workflow | SourceFeatures.GameSearch)) != 0)
                 throw new InvalidDataException("Provider capabilities require a newer manifest API version.");
             if (access == null ? Info.Kind != "collection" : (access.Service != (Info.Kind == "service")
                 || Info.Settings.Any(f => f.Kind == SettingKind.Secret) && !access.Credentials
                 || Info.Kind is "source" or "package" && !access.Downloads
-                || Info.Kind == "games" && !access.GameMetadata))
+                || Info.Kind is "games" or "index" && !access.GameMetadata))
                 throw new InvalidDataException("Provider lacks a required permission.");
         }
         catch { Dispose(); throw; }

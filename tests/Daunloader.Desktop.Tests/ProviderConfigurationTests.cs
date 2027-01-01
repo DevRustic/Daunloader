@@ -16,7 +16,7 @@ public sealed partial class ShellTests
     private sealed class Configuration : IProviderPlugin
     {
         public string Id { get; } = "test.daunloader." + Guid.NewGuid().ToString("N");
-        public IReadOnlyList<PluginSetting> Settings { get; } = [
+        public IReadOnlyList<PluginSetting> Settings { get; init; } = [
             new("text", "Name", SettingKind.Text, "Test"),
             new("password", "API key", SettingKind.Secret),
             new("count", "Count", SettingKind.Number, "4", Minimum:1, Maximum:10),
@@ -151,6 +151,44 @@ public sealed partial class ShellTests
     }
 
     [AvaloniaFact]
+    public async Task RepairUsesVerifiedCatalogAndRequiresConfirmation()
+    {
+        if (Environment.GetEnvironmentVariable("DAUNLOADER_TEST_PACKAGES") is not { Length: > 0 } path) return;
+        var state = new SqliteStateStore(Paths);
+        var feed = new SignedChannel(path, File.ReadAllBytes(Path.Combine(path, "public.bin")));
+        var release = feed.Catalog().Single(r => r.Id == "org.daunloader.igdb");
+        var installer = new CatalogInstaller(feed, Paths, state);
+        installer.Install(release, true);
+        var plugin = state.Plugins().Single() with { Enabled = false };
+        state.Save(plugin);
+        var receipt = Assert.Single(Directory.GetFiles(Paths.Plugins, "*.receipt"));
+        File.WriteAllText(receipt, "invalid");
+        var model = new ShellViewModel(state, new JsonPreferences(Paths), feed, Paths);
+        var window = new MainWindow(model) { Width = 830, Height = 550 };
+        window.Show();
+        model.Navigate(Page.Plugins);
+        window.UpdateLayout();
+        Assert.Contains("verify", Assert.Single(model.PluginRows).Problem);
+        Assert.Empty(model.PlanAutomaticUpdates());
+        Assert.Empty(model.PluginUpdates);
+        var button = window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible &&
+            b.Content is "Repair installation");
+        Capture(window, "plugin-repair");
+        button.Focus();
+        Press(window, PhysicalKey.Enter);
+        var confirm = Assert.IsType<ReleaseDialog>(Assert.Single(window.OwnedWindows));
+        Assert.Equal("invalid", File.ReadAllText(receipt));
+        confirm.FindControl<Button>("Approve")!.Focus();
+        Press(confirm, PhysicalKey.Enter);
+        for (var i = 0; model.IsChecking && i < 200; i++) await Task.Delay(20);
+        Assert.False(model.IsChecking);
+        Assert.False(Assert.Single(model.PluginRows).CanRepair);
+        Assert.Equal(plugin, Assert.Single(state.Plugins()));
+        Assert.Equal(release, installer.InstalledRelease(plugin));
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void HelpAndHistoryWorkInBothListsAndOfflineForDisabledPlugins()
     {
         if (Environment.GetEnvironmentVariable("DAUNLOADER_TEST_PACKAGES") is not { Length: > 0 } path) return;
@@ -255,8 +293,13 @@ public sealed partial class ShellTests
                 continue;
             }
             Assert.NotNull(handle);
-            Assert.NotNull(row.Release.IconPng);
-            Assert.NotEmpty(Convert.FromBase64String(row.Release.IconPng));
+            if (row.Release.IconPng is { } icon) Assert.NotEmpty(Convert.FromBase64String(icon));
+            if (handle.Provider is IGameIndexProvider index)
+            {
+                Assert.True(row.Release.Access!.GameMetadata);
+                Assert.Equal("https", index.Index.StoreBase.Scheme);
+                Assert.NotNull(index.Validate(new Dictionary<string, string>()));
+            }
             if (handle.Provider is IDownloadSource source)
             {
                 var store = new ProviderSettings(Paths);

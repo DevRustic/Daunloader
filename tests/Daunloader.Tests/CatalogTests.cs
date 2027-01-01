@@ -81,6 +81,101 @@ public sealed class CatalogTests : IDisposable
     }
 
     [Fact]
+    public void UntrustedReceiptDoesNotBlockIndependentInstallOrGrantAccess()
+    {
+        var release = CreateRelease();
+        installer.Install(release, true);
+        var installed = Assert.Single(state.Plugins());
+        using var other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var feed = new SignedChannel(temp.Paths.Root, other.ExportSubjectPublicKeyInfo());
+        var second = new CatalogInstaller(feed, temp.Paths, state);
+        var bytes = File.ReadAllBytes(Path.Combine(temp.Paths.Root, "plugins.json"));
+        File.WriteAllBytes(Path.Combine(temp.Paths.Root, "plugins.json.sig"), other.SignData(bytes, HashAlgorithmName.SHA256));
+        Assert.Contains("another channel", second.CheckInstallation(installed).Problem);
+        Assert.Null(second.CheckInstallation(installed).Release);
+        Assert.Throws<InvalidDataException>(() => second.OpenProvider(installed));
+        var name = Assert.Single(Directory.GetFiles(temp.Paths.Plugins, "*.receipt"));
+        var unrelated = new InstalledPlugin("org.example.unrelated", "1.0.0", true, false);
+        var key = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(unrelated.Id + ":" + unrelated.Version)));
+        File.Move(name, Path.Combine(temp.Paths.Plugins, key + ".receipt"));
+        state.RemovePlugin(installed.Id);
+        state.Save(unrelated);
+        Assert.Equal(release, Assert.Single(second.Plan([release])));
+        second.Install(release, true);
+        Assert.Equal(release, second.InstalledRelease(installed));
+        Assert.Null(second.CheckInstallation(unrelated).Release);
+    }
+
+    [Theory]
+    [InlineData("receipt", "receipt is missing")]
+    [InlineData("corrupt", "verify the receipt")]
+    [InlineData("package", "package is missing")]
+    [InlineData("modified", "checksum")]
+    public void RepairRechecksSignedPackageAndPreservesDisabledState(string damage, string message)
+    {
+        var release = CreateRelease();
+        installer.Install(release, true);
+        var installed = Assert.Single(state.Plugins()) with { Enabled = false };
+        state.Save(installed);
+        var name = Assert.Single(Directory.GetFiles(temp.Paths.Plugins, "*.receipt"));
+        var archive = Assert.Single(Directory.GetFiles(temp.Paths.Plugins, "*.zip"));
+        switch (damage)
+        {
+            case "receipt": File.Delete(name); break;
+            case "corrupt": File.WriteAllText(name, "{"); break;
+            case "package": File.Delete(archive); break;
+            case "modified": File.AppendAllText(archive, "modified"); break;
+        }
+        Assert.Contains(message, installer.CheckInstallation(installed).Problem);
+        Assert.Throws<InvalidDataException>(() => installer.Plan([release]));
+        Assert.Equal(release, Assert.Single(installer.Plan([release], repair: true)));
+        Assert.Throws<UnauthorizedAccessException>(() => installer.Install(release, false, repair: true));
+        installer.Install(release, true, repair: true);
+        Assert.Null(installer.CheckInstallation(installed).Problem);
+        Assert.Equal(installed, Assert.Single(state.Plugins()));
+        Assert.Throws<InvalidOperationException>(() => installer.Install(release, true, repair: true));
+    }
+
+    [Fact]
+    public void DamagedDependencyIsPulledIntoConsumerUpdatePlan()
+    {
+        var original = CreateRelease();
+        var serviceBytes = File.ReadAllBytes(Path.Combine(temp.Paths.Root, original.FileName));
+        var service = original with { Id = "example.service", ApiVersion = 5, Access = new PluginAccess { Service = true } };
+        var consumer = service with
+        {
+            Id = "example.consumer",
+            Access = new PluginAccess { Downloads = true, Requires = [new ServiceDependency(service.Id, "1.0.0")] },
+            Sha256 = Convert.ToHexString(SHA256.HashData([.. serviceBytes, 1]))
+        };
+        var nextConsumer = consumer with { Version = "1.1.0" };
+        var index = Path.Combine(temp.Paths.Root, "plugins.json");
+        void Sign(params PluginRelease[] releases)
+        {
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(releases, JsonSerializerOptions.Web);
+            File.WriteAllBytes(index, bytes);
+            File.WriteAllBytes(index + ".sig", signer.SignData(bytes, HashAlgorithmName.SHA256));
+        }
+        Sign(service, consumer);
+        Directory.CreateDirectory(temp.Paths.Plugins);
+        foreach (var release in new[] { service, consumer })
+        {
+            var key = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(release.Id + ":" + release.Version)));
+            File.WriteAllBytes(Path.Combine(temp.Paths.Plugins, key + ".receipt"), channel.Proof(release));
+        }
+        Sign(service, nextConsumer);
+        File.WriteAllBytes(Path.Combine(temp.Paths.Plugins, service.Sha256 + ".zip"), serviceBytes);
+        File.WriteAllBytes(Path.Combine(temp.Paths.Plugins, consumer.Sha256 + ".zip"), [.. serviceBytes, 1]);
+        state.Save(new InstalledPlugin(service.Id, service.Version, true, false));
+        state.Save(new InstalledPlugin(consumer.Id, consumer.Version, true, false));
+        Assert.Equal(2, installer.VerifiedInventory(state.Plugins()).Length);
+        File.Delete(Path.Combine(temp.Paths.Plugins, service.Sha256 + ".zip"));
+        Assert.Contains("package is missing", installer.CheckInstallation(state.Plugins().Single(p => p.Id == service.Id)).Problem);
+        Assert.Empty(installer.VerifiedInventory(state.Plugins()));
+        Assert.Equal([service, nextConsumer], installer.Plan([nextConsumer]));
+    }
+
+    [Fact]
     public void FuturePluginsDoNotBlockSupportedUpdatesOrInvalidateReceipts()
     {
         var supported = CreateRelease();

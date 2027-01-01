@@ -30,10 +30,18 @@ internal class RemoteProvider(WorkerClient client) : IProviderPlugin, IProviderC
     internal static RemoteProvider Create(WorkerClient worker) => worker.Info.Kind switch
     {
         "games" => new Games(worker),
+        "index" => new IndexProvider(worker),
         "source" => new Source(worker),
         "package" => new Package(worker),
         _ => throw new InvalidDataException("Not a provider.")
     };
+
+    private sealed class IndexProvider(WorkerClient worker) : RemoteProvider(worker), IGameIndexProvider
+    {
+        public GameIndexInfo Index => Client.Info.Index!;
+        public Task<GameIndexPage> ReadPageAsync(long since, uint after, CancellationToken cancellationToken) =>
+            Client.InvokeAsync<GameIndexPage>("index", new object[] { since, after }, cancellationToken);
+    }
 
     private sealed class Games(WorkerClient worker) : RemoteProvider(worker), IGameProvider
     {

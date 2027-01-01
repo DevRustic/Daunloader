@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
-    <Version Condition="'$(DesktopVersion)' == ''">1.0.0</Version>
+    <Version Condition="'$(DesktopVersion)' == ''">1.1.1</Version>
     <Version Condition="'$(DesktopVersion)' != ''">$(DesktopVersion)</Version>
     <AssemblyName>Daunloader</AssemblyName>
     <ApplicationIcon>Assets/Daunloader.ico</ApplicationIcon>

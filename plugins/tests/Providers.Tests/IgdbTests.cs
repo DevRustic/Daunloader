@@ -34,9 +34,10 @@ public sealed partial class ServiceTests
             Assert.Equal("fixture-client", Assert.Single(request.Headers.GetValues("Client-ID")));
             if (body.Contains("search", StringComparison.Ordinal))
             {
-                Assert.EndsWith("fields name; limit 7;", body, StringComparison.Ordinal);
+                Assert.Contains("external_games.uid", body, StringComparison.Ordinal);
+                Assert.EndsWith("; limit 7;", body, StringComparison.Ordinal);
                 Assert.Contains("test\\\";", body, StringComparison.Ordinal);
-                return Json("""[{"id":12,"name":"Test"}]""");
+                return Json("""[{"id":12,"name":"Test","external_games":[{"uid":"13","external_game_source":{"name":"Steam"}}]}]""");
             }
             if (request.RequestUri.AbsolutePath.EndsWith("/external_games", StringComparison.Ordinal))
             {
@@ -61,6 +62,7 @@ public sealed partial class ServiceTests
         var suggestion = Assert.Single(await provider.SearchAsync("test\";", true, token));
         Assert.Equal("Test", suggestion.Title);
         Assert.Equal(12u, suggestion.AppId);
+        Assert.Equal("13", Assert.Single(suggestion.Stores!).Identifier);
         var game = await provider.DetailsAsync(13, true, token);
         Assert.NotNull(game);
         Assert.Equal(86, game.PositivePercent);
@@ -90,10 +92,12 @@ public sealed partial class ServiceTests
                 return Json("""[{"id":1,"name":"One"},{"id":2,"name":"Two"}]""");
             if (body.Contains("first_release_date >= 0 & first_release_date < 604800", StringComparison.Ordinal))
                 return Json("""[{"id":3,"name":"Three","first_release_date":86400}]""");
-            if (body == "search \"Fou\"; fields name; limit 7;") return Json("""[{"id":4,"name":"Four"}]""");
+            if (body.StartsWith("search \"Fou\";", StringComparison.Ordinal) && body.EndsWith("limit 7;", StringComparison.Ordinal))
+                return Json("""[{"id":4,"name":"Four"}]""");
             if (body.StartsWith("search", StringComparison.Ordinal))
             {
-                Assert.Contains("genres.name; limit 50;", body, StringComparison.Ordinal);
+                Assert.Contains("genres.name,", body, StringComparison.Ordinal);
+                Assert.EndsWith("limit 50;", body, StringComparison.Ordinal);
                 return Json("""[{"id":4,"name":"Four","genres":[{"name":"Racing"}]}]""");
             }
             Assert.Contains("where id = 4;", body, StringComparison.Ordinal);

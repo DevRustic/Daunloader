@@ -1,10 +1,11 @@
 {
   "id": "org.daunloader.igdb",
   "publisher": "Daunloader",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "Find games, release dates, ratings and cover art on IGDB, with links to PC stores.",
   "help": "In Configure, enter your Twitch client ID and secret, then test and save.\n\nPress Ctrl+K and type a title, a Steam App ID or igdb:123. Suggestions start after three characters. Press Enter to search.",
   "changelog": [
+    { "version": "1.5.3", "changes": "Include PC store IDs in search results so matching games from other catalogs can appear together." },
     { "version": "1.5.2", "changes": "Skip sign-in when Twitch credentials are missing and ignore invalid Steam app links." },
     { "version": "1.5.1", "changes": "Share one request schedule across searches and game details within the plugin." },
     { "version": "1.5.0", "changes": "Runs in PluginHost with explicit site permissions." },

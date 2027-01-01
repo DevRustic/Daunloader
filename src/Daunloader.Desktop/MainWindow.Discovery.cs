@@ -36,7 +36,12 @@ public sealed partial class MainWindow
         }
     }
 
-    private ItemsControl OrderList(object? row) => row is SourceRow ? SourceOrder : SectionOrder;
+    private ItemsControl OrderList(object? row) => row switch
+    {
+        MetadataRow => MetadataOrder,
+        SourceRow => SourceOrder,
+        _ => SectionOrder
+    };
     private Grid[] orderViews = [];
     private IPointer? dragPointer;
     private Point dragOrigin;
@@ -143,11 +148,13 @@ public sealed partial class MainWindow
     {
         if (row is DashboardRow dashboard) model.MoveSection(dashboard.Section, direction);
         if (row is SourceRow source) model.MoveSource(source, direction);
+        if (row is MetadataRow metadata) model.MoveMetadata(metadata, direction);
         Dispatcher.UIThread.Post(() => OrderList(row).GetVisualDescendants().OfType<Border>()
             .FirstOrDefault(grip => grip.Classes.Contains("grip") && (grip.DataContext, row) switch
             {
                 (DashboardRow a, DashboardRow b) => a.Section == b.Section,
                 (SourceRow a, SourceRow b) => a.Key == b.Key,
+                (MetadataRow a, MetadataRow b) => a.Id == b.Id,
                 _ => false
             })?.Focus(), DispatcherPriority.Loaded);
     }
@@ -186,6 +193,21 @@ public sealed partial class MainWindow
     }
 
     private void DiscoveryBackClick(object? sender, RoutedEventArgs e) => ReturnFromDiscovery();
+
+    private void SearchTitle(object? sender, RoutedEventArgs e)
+    {
+        listOffset = Body.Offset;
+        model.SearchTitle();
+        Body.ScrollToHome();
+        DiscoveryBack.Focus();
+    }
+
+    private void TitleKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || !model.CanSearchTitle) return;
+        SearchTitle(sender, e);
+        e.Handled = true;
+    }
 
     private void ReturnFromDiscovery()
     {

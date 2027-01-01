@@ -64,6 +64,8 @@ public sealed partial class JsonPreferences
             || value.FolderRule is < 0 or > 2 || value.RetentionIndex is < 0 or > 4
             || value.DashboardOrder is { Count: > 4 } || value.SourceLimit is < 1 or > Preferences.MaximumSources
             || value.SourceOrder is { Count: > 512 }
+            || value.MetadataOrder is { Count: > 128 }
+            || value.MetadataOrder?.Any(id => id is not { Length: > 0 and <= 128 } || id.Any(char.IsControl)) == true
             || value.SourceOrder?.Any(key => key is not { Length: 64 } || !key.All(char.IsAsciiHexDigit)) == true)
         {
             throw new InvalidDataException("Invalid settings.");

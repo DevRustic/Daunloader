@@ -21,7 +21,7 @@ public sealed record Preferences(BaseTheme Theme = BaseTheme.Dark, Accent Accent
     bool TaskProgress = true, int RetentionIndex = 0, bool ShowSpeed = true, bool ShowEta = true,
     bool AutoRefresh = true, bool CloseToTray = false, Accent ColorThemeAccent = Accent.ThemeDefault,
     int SourceLimit = 5, IReadOnlyList<string>? SourceOrder = null, bool HttpsOnly = false,
-    StartupInstallMode AutoInstall = StartupInstallMode.Off)
+    StartupInstallMode AutoInstall = StartupInstallMode.Off, IReadOnlyList<string>? MetadataOrder = null)
 {
     public bool AllowsHour(int hour) => !Scheduled || StartHour == EndHour ||
         (StartHour < EndHour ? hour >= StartHour && hour < EndHour : hour >= StartHour || hour < EndHour);
@@ -94,7 +94,8 @@ public interface IPreferencesStore
 public interface IStateStore
 {
     IReadOnlyList<string> RecentSearches(int offset = 0, int count = int.MaxValue);
-    void RememberSearch(string title);
+    void RememberSearch(string title, string? linkedTitle = null);
+    string? RecallTitle(string query);
     void ForgetSearch(string? title);
     IReadOnlyList<DownloadJob> Jobs();
     IReadOnlyList<InstalledPlugin> Plugins();

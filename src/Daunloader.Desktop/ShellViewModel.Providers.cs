@@ -19,16 +19,25 @@ public sealed partial class ShellViewModel
         SourceButtons.Contains(button) ? sources.FirstOrDefault(s => s.Id == button.Source.PluginId) : null;
     private readonly Dictionary<string, string> destinations = [];
     private readonly Dictionary<string, string> statuses = [];
+    private readonly Dictionary<string, (PluginRelease? Release, string? Problem)> installations = [];
+    private void CheckInstallations()
+    {
+        installations.Clear();
+        if (installer == null) return;
+        foreach (var plugin in Plugins.Where(p => !p.IsManual))
+            installations[plugin.Id] = installer.CheckInstallation(plugin);
+    }
     private readonly ProviderSettings? providerSettings;
-    private readonly IGameProvider? injected;
-    private IGameProvider? games;
+    private readonly IReadOnlyList<IGameProvider> injected;
+    private readonly List<IGameProvider> metadata = [];
+    private IGameProvider? games => metadata.FirstOrDefault(p => p is not IndexedGames);
     private CancellationTokenSource? providerLifetime;
     public string CatalogSource => channel?.Source ?? "";
     public bool HasProvider => games != null;
     private string ProviderName(IProviderPlugin provider) =>
         providers.GetValueOrDefault(provider.Id)?.Release.DisplayName ?? PluginRelease.FriendlyName(provider.Id);
 
-    public string CatalogCaption => games == null || ShowingGame ? "" : ProviderName(games);
+    public string CatalogCaption => ShowingGame ? "" : string.Join(" · ", metadata.Select(ProviderName));
 
     private PluginRow Row(InstalledPlugin plugin)
     {
@@ -44,22 +53,20 @@ public sealed partial class ShellViewModel
             return new(plugin, copy?.Release, statuses.GetValueOrDefault(plugin.Id), handle?.Provider.Settings.Count > 0)
             {
                 LocalPath = copy?.Path,
+                Sync = syncs.GetValueOrDefault(plugin.Id),
                 IsFolder = copy?.IsFolder == true
             };
         }
-        var release = handle?.Release;
-        if (release == null)
+        var (release, problem) = installations.GetValueOrDefault(plugin.Id);
+        var offer = Catalog.FirstOrDefault(c => c.Release.Id == plugin.Id);
+        if (release?.Help == null) release = offer?.Release ?? release;
+        if (problem != null && offer?.CanInstall != true) problem += " No compatible package is available in this catalog.";
+        return new(plugin, release, statuses.GetValueOrDefault(plugin.Id), problem == null && handle?.Provider.Settings.Count > 0)
         {
-            // A disabled plugin can show its signed help offline without loading its assembly.
-            try { release = installer?.InstalledRelease(plugin); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
-            {
-                statuses[plugin.Id] = "Unavailable";
-            }
-        }
-        if (release?.Help == null)
-            release = Catalog.FirstOrDefault(c => c.Release.Id == plugin.Id)?.Release ?? release;
-        return new(plugin, release, statuses.GetValueOrDefault(plugin.Id), handle?.Provider.Settings.Count > 0);
+            Problem = problem ?? startupErrors.GetValueOrDefault(plugin.Id),
+            Sync = syncs.GetValueOrDefault(plugin.Id),
+            Repair = problem != null && offer?.CanInstall == true ? offer : null
+        };
     }
 
     private void StopProviders()
@@ -72,28 +79,43 @@ public sealed partial class ShellViewModel
         DismissSuggestions();
         Cancel(ref request);
         Cancel(ref calendarRequest);
-        cache.Clear();
+        caches.Clear();
+        syncs.Clear();
         foreach (var handle in providers.Values) handle.Dispose();
         providers.Clear();
         sources.Clear();
         statuses.Clear();
+        startupErrors.Clear();
         destinations.Clear();
-        games = null;
+        metadata.Clear();
     }
+
+    private readonly Dictionary<string, string> startupErrors = [];
 
     internal void ReloadProviders(bool preserveRows = false)
     {
         StopProviders();
+        CheckInstallations();
         providerLifetime = CancellationTokenSource.CreateLinkedTokenSource(WorkToken);
-        games = injected;
+        metadata.AddRange(injected);
         sources.AddRange(injectedSources);
         foreach (var plugin in Plugins.Where(p => p.Enabled && (!p.IsManual || DeveloperMode)).OrderBy(p => p.IsManual))
         {
             try
             {
-                if (installer?.InstalledRelease(plugin) is { Access: null })
+                var (release, problem) = installations.GetValueOrDefault(plugin.Id);
+                if (problem != null) continue;
+                if (release is { Access: null })
                 {
                     statuses[plugin.Id] = "Update required";
+                    continue;
+                }
+                var missing = release?.Access?.Requires.FirstOrDefault(need => !need.Optional &&
+                    (!Plugins.Any(p => p.Id == need.Id && !p.IsManual && p.Enabled && need.Accepts(p.Version)) ||
+                        installations.GetValueOrDefault(need.Id).Problem != null));
+                if (missing != null)
+                {
+                    startupErrors[plugin.Id] = $"Requires {PluginRelease.FriendlyName(missing.Id)} {missing.Minimum} or a compatible version. Check shared dependencies.";
                     continue;
                 }
                 var handle = installer?.OpenProvider(plugin);
@@ -110,21 +132,31 @@ public sealed partial class ShellViewModel
                 var folder = provider.Settings.SingleOrDefault(f => f.Kind == SettingKind.Directory);
                 if (folder != null && !string.IsNullOrWhiteSpace(values[folder.Key]) && folder.Accepts(values[folder.Key]))
                     destinations[plugin.Id] = values[folder.Key];
-                if (provider is IGameProvider metadata) games ??= metadata;
+                if (provider is IGameProvider gameProvider) metadata.Add(gameProvider);
+                if (provider is IGameIndexProvider catalog && profile != null)
+                    metadata.Add(new IndexedGames(catalog, profile, plugin.IsManual));
                 if (provider is IDownloadSource source) sources.Add(source);
                 if (provider.Settings.Any(f => f.Kind == SettingKind.Secret) && !StoreFor(plugin).CanPersist(plugin.Id))
                     statuses[plugin.Id] = "Session only";
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                statuses[plugin.Id] = "Unavailable";
+                startupErrors[plugin.Id] = ex switch
+                {
+                    InvalidDataException => "PluginHost rejected the package or one of its dependencies.",
+                    UnauthorizedAccessException => "Access denied while opening the plugin or its settings.",
+                    TimeoutException => "The plugin took too long to start.",
+                    IOException => "Could not read plugin files or connect to PluginHost.",
+                    _ => "The plugin failed during startup. Check its settings and try enabling it again."
+                };
             }
         }
         fileSources = sources.OfType<IPackageSource>().ToArray();
         CloseDiscovery();
         LoadDashboardOrder();
         LoadSourceOrder();
-        LoadGames(DateOnly.FromDateTime(DateTime.Today));
+        OrderMetadata();
+        foreach (var index in metadata.OfType<IndexedGames>()) _ = SyncIndexAsync(index, providerLifetime.Token);
         if (preserveRows && rowsByPlugin != null)
         {
             foreach (var row in rowsByPlugin) row.Update(Row(Plugins.Single(p => p.Id == row.Plugin.Id)));
@@ -161,7 +193,7 @@ public sealed partial class ShellViewModel
         if (installer == null || IsChecking) return [];
         try
         {
-            return installer.Plan(requested.Select(r => r.Release).ToArray())
+            return installer.Plan(requested.Select(r => r.Release).ToArray(), requested.Any(r => r.Repair))
                 .Select(p => Catalog.Single(row => row.Release == p)).ToArray();
         }
         catch (InvalidDataException ex) { ShowPluginStatus(ex.Message); }
@@ -177,7 +209,7 @@ public sealed partial class ShellViewModel
         if (installer == null) return [];
         try
         {
-            var installed = Plugins.Select(installer.InstalledRelease).OfType<PluginRelease>().ToArray();
+            var installed = installer.VerifiedInventory(Plugins);
             var available = Catalog.Select(row => row.Release).ToArray();
             return PluginGraph.PlanAutomatic(installed, available)
                 .Select(release => Catalog.Single(row => row.Release == release)).ToArray();
@@ -226,7 +258,7 @@ public sealed partial class ShellViewModel
                     if (!row.CanInstall || !Catalog.Contains(row)) throw new InvalidOperationException();
                     await channel.FetchAsync(release, approved, token);
                     if (canContinue?.Invoke() == false) break;
-                    await Task.Run(() => installer.Install(release, approved), token);
+                    await Task.Run(() => installer.Install(release, approved, row.Repair), token);
                     installed++;
                     if (row.Installed == null && release.Access?.Service == true) newServices++;
                 }
@@ -246,7 +278,7 @@ public sealed partial class ShellViewModel
             if (updating)
             {
                 var updated = installed - newServices;
-                var summary = updated switch
+                var summary = updated == 1 && reviewed.Any(row => row.Repair) ? "Plugin installation repaired." : updated switch
                 {
                     0 => "",
                     1 => "Updated 1 plugin.",

@@ -1,3 +1,9 @@
+#ifdef ReviewChannel
+#define ProfileName "Daunloader-Review"
+#else
+#define ProfileName "Daunloader"
+#endif
+
 [Setup]
 AppId=Daunloader
 AppName=Daunloader
@@ -127,7 +133,7 @@ var
   Count, I: Cardinal;
 begin
   Result := True;
-  if not CredEnumerate('Daunloader/*', 0, Count, List) then
+  if not CredEnumerate('{#ProfileName}/*', 0, Count, List) then
   begin
     Result := DLLGetLastError = 1168;
     exit;
@@ -194,7 +200,7 @@ begin
     and (CompareText(FilePath, ExpandConstant('"{app}\Daunloader.exe"')) = 0) then
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Daunloader');
   if not RemoveProfile then exit;
-  Root := ExpandConstant('{localappdata}\Daunloader\');
+  Root := ExpandConstant('{localappdata}\{#ProfileName}\');
   Plugins := Root + 'plugins\';
   if CheckForMutexes('Daunloader.App') then exit;
   Success := ClearPluginCredentials;

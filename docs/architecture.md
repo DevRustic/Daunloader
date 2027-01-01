@@ -10,6 +10,10 @@
 
 The host owns consent, the queue and local state. Keep provider logic behind typed contracts. Use SQLite for job state and JSON for preferences. Keep writable data separate from installed binaries.
 
+Search queries enabled metadata providers in parallel. The host combines matches by store and ID in priority order. Opening a result or choosing **Search sources** sends the title to download sources. A manual title for a Steam App ID is saved with its recent search and removed with it.
+
+Catalog plugins supply pages of public titles and IDs. After configuration the host refreshes a separate SQLite cache for each catalog, then requests changes daily. A failed sync leaves previous pages searchable and retries after an hour. The host advances the sync timestamp only after the last page.
+
 Each plugin runs in its own Windows AppContainer or a Linux process with a seccomp filter. Catalog plugins require signed receipts. Developer mode accepts a separately approved snapshot of a ZIP or build folder. The app sends verified assemblies over private pipes and handles network requests for declared domains. A worker can see its own configured secrets. Review plugins before signing them.
 
 SQLite stores resume links protected with Windows DPAPI or authenticated encryption using a separate owner-only key on Linux. Anyone with the Linux profile and key can recover those links. Completed transfers keep their checksum and drop the link.

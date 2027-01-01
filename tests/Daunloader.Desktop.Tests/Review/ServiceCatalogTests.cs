@@ -26,7 +26,7 @@ public sealed partial class ShellTests
         window.Show();
         model.Navigate(Page.Plugins);
         Assert.Empty(model.Dependencies);
-        Assert.Equal(4, model.ProviderCatalog.Count());
+        Assert.Equal(feed.Catalog().Count(r => r.Access?.Service != true), model.ProviderCatalog.Count());
         ClickControl(window, window.FindControl<Button>("UpdateAll")!);
         var prompt = Assert.IsType<ReleaseDialog>(Assert.Single(window.OwnedWindows));
         var text = prompt.FindControl<TextBlock>("Notes")!.Text;

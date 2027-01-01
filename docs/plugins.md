@@ -24,6 +24,7 @@ Expose one public, concrete provider with a public constructor. For web access, 
 | Interface | What to return |
 | --- | --- |
 | `IGameProvider` | Suggestions, search results, details, popular games and weekly releases. Supply an ID prefix and cover URLs if available. |
+| [`IGameIndexProvider`](../src/Daunloader.PluginContracts/GameIndex.cs) | Supply a paged store catalog. The host handles storage, incremental refresh, suggestions and lookup. Requires API 9 and `gameMetadata`. |
 | `IDownloadSource` | Local source definitions and matching listings when a game opens. |
 | `IPackageSource` | File groups for a selected mirror and a fresh transfer URL when a file starts or retries. |
 | `IPluginService` | Offline operations shared by other plugins. Derive from `PluginService` for typed operations. |
@@ -75,10 +76,12 @@ For a ZIP, put `manifest.json`, the entry DLL and every managed DLL listed in `d
 | Field | When to change it |
 | --- | --- |
 | `version` | Increase the three-part package version for every shipped change, including bundled DLLs. Match `<Version>` in the project and prepend a changelog entry. Keep the plugin ID stable. |
-| `apiVersion` | Choose the host API your plugin uses. API 5 introduced explicit permissions, 6 added file lists, 7 added workflows and game-aware search, and 8 supports browser access and larger service messages. Older apps skip catalog entries that need a newer API. |
+| `apiVersion` | Choose the lowest API your plugin needs. API 5 added permissions, 6 file lists, 7 workflows and game-aware search, 8 browser access and larger service messages, and 9 local game indexes. Older apps skip incompatible entries. |
 | `access.requires` | Set a range for each independently installed service. Raise the minimum when a new operation becomes necessary. Keep the upper bound below incompatible versions. |
 
 The [supported API range](../src/Daunloader.PluginContracts/IContentSource.cs) is independent of the app release number. The signed catalog offers one version per ID. Test an update with both the oldest supported service and the current one.
+
+For a game index, provide an alphanumeric prefix, a store name and an HTTPS base URL ending in `/` on a declared domain. The host appends the numeric ID and a trailing slash. Return up to 10,000 entries per page with positive IDs and titles up to 160 characters. The initial request uses zero for both `since` and `after`. Filter changes by Unix time in seconds, advance `Next` on each page and return `null` on the final page. Each refresh allows up to 128 pages.
 
 ## Request access
 
@@ -151,7 +154,7 @@ For a `Files` action, return stable file pages, names and any expected SHA-256 f
 
 The [offline example](../tests/WorkflowFixture/DemoSource.cs) lets the user choose a platform and review an optional guide. It runs through the real worker in [WorkerTests](../tests/Daunloader.Tests/WorkerTests.cs).
 
-1. Implement `IGameSourceSearch` alongside a source to match on game and store IDs or release year when available. Keep `SearchAsync` for title lookups. Both run only after a game opens.
+1. Implement `IGameSourceSearch` to use store IDs, game IDs or release year when available. A manual search has a title and may include a store ID, with both `ProviderId` and `GameId` null. Keep `SearchAsync` for plain titles. Both run only when the user opens a game or chooses **Search sources**.
 2. Implement `ISourceWorkflow`. Return a `SourceResult` with `SourceAction.Workflow` and a stable `ActionId`, or add `SourceOption.Continue("Choose build", page, "choose")` to a menu. Use an HTTPS page and an ID of up to 80 ASCII letters, digits, dots, underscores or hyphens.
 3. In `ContinueAsync`, check the action, page and submitted values. Return a `WorkflowStep` with a title, instructions, up to 32 fields and up to 20 actions. Use text, numbers, toggles and choices. Keep credentials in settings. Add a continuation to submit the form or a page link to open without leaving it.
 4. Put non-sensitive context needed for the next request in `State` (8,192 characters). Workers can restart between steps. Back restores the previous form locally. A workflow can go 12 steps deep. Observe cancellation and keep each call under 30 seconds.
