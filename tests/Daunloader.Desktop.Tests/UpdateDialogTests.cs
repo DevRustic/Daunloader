@@ -186,6 +186,8 @@ public sealed class UpdateDialogTests : IDisposable
         InstalledPlugin SaveReceipt(PluginRelease release)
         {
             var old = release with { Version = "0.9.0" };
+            // A disabled installation still needs the archive matching its signed receipt.
+            File.Copy(Path.Combine(path, release.FileName), Path.Combine(Paths.Plugins, old.Sha256 + ".zip"));
             var bytes = JsonSerializer.SerializeToUtf8Bytes(new[] { old }, JsonSerializerOptions.Web);
             var proof = JsonSerializer.SerializeToUtf8Bytes(new { Data = bytes, Signature = signer.SignData(bytes, HashAlgorithmName.SHA256) });
             var name = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(old.Id + ":" + old.Version)));
